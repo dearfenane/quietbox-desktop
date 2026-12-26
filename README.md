@@ -17,6 +17,24 @@ The UI is in Turkish only.
 - [quietbox-common](https://github.com/quietbox-dpi/quietbox-common): the config
   format and the list of sites to test.
 
+## Install
+
+### Linux
+
+```sh
+curl -fsSL 'https://quietbox-dpi.github.io/install/linux.sh' | bash
+```
+
+To uninstall:
+
+```sh
+curl -fsSL 'https://quietbox-dpi.github.io/install/linux.sh' | bash -s -- --uninstall
+```
+
+### Windows
+
+Download the latest archive from [Releases](https://github.com/quietbox-dpi/quietbox-desktop/releases), extract it, and run `quietbox.exe`.
+
 ## Build and run
 
 ### Linux
