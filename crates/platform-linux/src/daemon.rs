@@ -50,14 +50,14 @@ async fn until_signal(work: impl Future<Output = io::Result<()>>) -> io::Result<
 }
 
 /// The part of the configuration that matters here.
-type Wanted = (bool, String, Option<Profile>);
+type Wanted = (bool, String, Option<Profile>, u8);
 
 /// Follows the configuration file, so the app needs no rights to change anything.
 async fn run(path: &Path) -> io::Result<()> {
     let mut tasks = JoinSet::new();
     let mut current: Option<Wanted> = None;
     loop {
-        let wanted = Config::load(path).map(|c| (c.enabled, c.dns_server.clone(), c.active_profile().cloned()));
+        let wanted = Config::load(path).map(|c| (c.enabled, c.dns_server.clone(), c.active_profile().cloned(), c.udp_ttl));
         let mut pause = Duration::from_secs(1);
         let result = match wanted {
             Ok(w) if current.as_ref() == Some(&w) => Ok(()),
@@ -91,10 +91,10 @@ async fn run(path: &Path) -> io::Result<()> {
     }
 }
 
-async fn activate((_, dns, profile): &Wanted, tasks: &mut JoinSet<io::Result<()>>) -> io::Result<()> {
+async fn activate((_, dns, profile, udp_ttl): &Wanted, tasks: &mut JoinSet<io::Result<()>>) -> io::Result<()> {
     if let Some(p) = profile {
         let engine = Engine::new(p.clone()).ok_or_else(|| io::Error::other(format!("the strategy of \"{}\" is not for packets", p.name)))?;
-        tasks.spawn(Queue::open()?.run(Arc::new(Mutex::new(Some(engine)))));
+        tasks.spawn(Queue::open()?.run(Arc::new(Mutex::new(Some(engine.with_udp_ttl(*udp_ttl))))));
     }
     let server: Arc<Server> = Arc::new(dns.parse().map_err(io::Error::other)?);
     let v4 = Stub::bind(([127, 0, 0, 1], 0).into(), server.clone()).await?;

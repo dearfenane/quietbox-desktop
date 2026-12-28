@@ -14,11 +14,12 @@ const WSAEMSGSIZE: i32 = 10040;
 /// The engine in use; `None` lets everything through.
 pub type Shared = Arc<Mutex<Option<Engine>>>;
 
-/// Outgoing HTTP/HTTPS, QUIC and Discord voice, plus inbound ICMP Time Exceeded so low-TTL
+/// Outgoing HTTP/HTTPS, QUIC, Discord voice and Roblox (its network, 128.116.0.0/17), plus inbound ICMP Time Exceeded so low-TTL
 /// fakes do not disrupt connections.
 pub const FILTER: &str = "(outbound and !loopback and !impostor and (\
     (tcp and (tcp.DstPort == 80 or tcp.DstPort == 443) and (tcp.Syn or tcp.Rst or tcp.PayloadLength > 0)) \
-    or (udp and (udp.DstPort == 443 or (udp.DstPort >= 19294 and udp.DstPort <= 19344) or (udp.DstPort >= 50000 and udp.DstPort <= 50100)) and udp.PayloadLength > 0)\
+    or (udp and (udp.DstPort == 443 or (udp.DstPort >= 19294 and udp.DstPort <= 19344) or (udp.DstPort >= 50000 and udp.DstPort <= 50100)) and udp.PayloadLength > 0) \
+    or (udp and ip.DstAddr >= 128.116.0.0 and ip.DstAddr <= 128.116.127.255 and udp.DstPort >= 49152 and udp.PayloadLength > 0)\
 )) or (inbound and !loopback and ((icmp and icmp.Type == 11) or (icmpv6 and icmpv6.Type == 3)))";
 
 struct ShutdownOnDrop(Handle);
@@ -130,9 +131,10 @@ fn is_desync_icmp_error(raw: &[u8]) -> bool {
         _ => return false,
     };
     let dport = u16::from_be_bytes([l4[2], l4[3]]);
+    let roblox = embedded[0] >> 4 == 4 && embedded[16..18] == [128, 116] && embedded[18] < 128;
     match proto {
         6 => matches!(dport, 80 | 443),
-        17 => dport == 443 || (19294..=19344).contains(&dport) || (50000..=50100).contains(&dport),
+        17 => dport == 443 || (19294..=19344).contains(&dport) || (50000..=50100).contains(&dport) || roblox && dport >= 49152,
         _ => false,
     }
 }
@@ -170,6 +172,10 @@ mod tests {
         assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(17, 443)));
         assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(17, 50050)));
         assert!(is_desync_icmp_error(&icmp_v6_time_exceeded(6, 443)));
+        let mut game = icmp_v4_time_exceeded(17, 60000);
+        assert!(!is_desync_icmp_error(&game));
+        game[28 + 16..28 + 20].copy_from_slice(&[128, 116, 1, 1]);
+        assert!(is_desync_icmp_error(&game));
         assert!(!is_desync_icmp_error(&icmp_v4_time_exceeded(1, 0))); // tracert ICMP
         assert!(!is_desync_icmp_error(&icmp_v4_time_exceeded(17, 33434))); // tracert UDP
         assert!(!is_desync_icmp_error(&icmp_v6_time_exceeded(6, 22)));

@@ -13,6 +13,14 @@ use tokio::{sync::mpsc::{UnboundedReceiver, UnboundedSender}, task::AbortHandle}
 /// How long the service gets to notice a change before its state is taken as the answer.
 const SETTLE: Duration = Duration::from_secs(4);
 
+/// The state of each site without a bypass and with the winning strategy.
+fn by_site(sites: &[String], report: &Report) -> [Vec<(String, Status)>; 2] {
+    let rank = |s: Status| if s.is_dpi() { 2 } else { (s != Status::Ok) as u8 };
+    let opened = report.winner.as_ref().map_or(&[][..], |w| &w.1);
+    let after: Vec<_> = report.baseline.iter().map(|(h, s)| (h.clone(), if opened.contains(h) { Status::Ok } else { *s })).collect();
+    [&report.baseline, &after].map(|hosts| quietbox_common::by_site(sites, hosts, rank))
+}
+
 struct PacketRunner(Helper);
 
 impl Runner for PacketRunner {
@@ -20,6 +28,9 @@ impl Runner for PacketRunner {
         self.0.strategy(s).await.map(|_| Route::Direct)
     }
 }
+
+/// What the setup found; the TTL for UDP and the sites it does not open.
+type Scanned = (Report, (u8, Vec<String>), Helper);
 
 pub enum Cmd {
     Toggle,
@@ -46,7 +57,7 @@ pub enum Cmd {
     Benchmarked(Vec<BenchResult>),
     ScanDns(u64, Vec<BenchResult>),
     ScanEvent(u64, Event),
-    ScanDone(u64, Box<io::Result<(Report, Helper)>>),
+    ScanDone(u64, Box<io::Result<Scanned>>),
     /// The text describes what the setup found.
     Installed(io::Result<String>),
     Uninstalled(io::Result<()>),
@@ -332,7 +343,7 @@ impl Controller {
         self.checks = sites.iter().map(|d| (d.clone(), ("Bekliyor".into(), 0))).collect();
         self.show();
         self.set_phase(Phase::Dns);
-        let (id, tx, path, servers) = (self.scan_id, self.tx.clone(), self.path.clone(), self.servers());
+        let (id, tx, path, servers, udp_ttl) = (self.scan_id, self.tx.clone(), self.path.clone(), self.servers(), self.config.udp_ttl);
         self.scan = Some(tokio::spawn(async move {
             let work = async {
                 let stopped = async {
@@ -348,8 +359,10 @@ impl Controller {
                 let best = best.ok_or_else(|| io::Error::other("hiçbir DNS sunucusundan düzgün yanıt alınamadı; internet bağlantınızı kontrol edin"))?;
                 let server = Arc::new(best.parse().map_err(io::Error::other)?);
                 let events = tx.clone();
-                let report = blockcheck::scan(&sites, server, &blockcheck::packet_candidates(), &mut runner, |e| { let _ = events.send(Cmd::ScanEvent(id, e)); }).await?;
-                Ok((report, runner.0))
+                // before a strategy is active
+                let udp = blockcheck::find_udp_ttl(udp_ttl, quietbox_common::udp_checks(&sites).collect()).await;
+                let report = blockcheck::scan(&quietbox_common::scan_hosts(&sites), server, &blockcheck::packet_candidates(), &mut runner, |e| { let _ = events.send(Cmd::ScanEvent(id, e)); }).await?;
+                Ok((report, udp, runner.0))
             };
             let r = work.await;
             let _ = tx.send(Cmd::ScanDone(id, Box::new(r)));
@@ -407,8 +420,8 @@ impl Controller {
         self.show_sites();
     }
 
-    fn scan_done(&mut self, report: io::Result<(Report, Helper)>) {
-        let (report, helper) = match report {
+    fn scan_done(&mut self, report: io::Result<Scanned>) {
+        let (report, (udp_ttl, udp_blocked), helper) = match report {
             Ok(r) => r,
             Err(e) => {
                 self.abandon_scan();
@@ -416,13 +429,15 @@ impl Controller {
             }
         };
         self.end_scan(Phase::Service);
+        self.config.udp_ttl = udp_ttl;
         // show the final state, not that of the last strategy tried
-        let opened = report.winner.as_ref().map(|w| w.1.clone()).unwrap_or_default();
-        for (d, status) in &report.baseline {
-            self.set_site(d, if opened.contains(d) { Status::Ok } else { *status });
+        let [before, after] = by_site(&self.config.probe_domains(), &report);
+        for (d, status) in &after {
+            self.set_site(d, *status);
         }
-        let blocked = report.blocked();
-        let unfixable = report.baseline.iter().filter(|b| b.1 != Status::Ok && !b.1.is_dpi()).count();
+        let opened: Vec<String> = before.iter().zip(&after).filter(|(b, a)| b.1.is_dpi() && a.1 == Status::Ok).map(|(b, _)| b.0.clone()).collect();
+        let blocked = before.iter().filter(|b| b.1.is_dpi()).count();
+        let unfixable = after.iter().filter(|a| a.1 != Status::Ok && !a.1.is_dpi()).count();
         // Without domains, for all sites: the tested ones only show what gets past the inspection.
         let profile = report.winner.map(|(strategy, _)| Profile { name: SCAN_PROFILE.into(), strategy, domains: vec![] });
         let flags = profile.as_ref().map(|p| p.strategy.to_string()).unwrap_or_default();
@@ -443,6 +458,9 @@ impl Controller {
         };
         if unfixable > 0 {
             text += &format!("\n{unfixable} siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.");
+        }
+        if !udp_blocked.is_empty() {
+            text += &format!("\n{} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.", udp_blocked.join(", "));
         }
         self.config.enabled = true;
         self.save();

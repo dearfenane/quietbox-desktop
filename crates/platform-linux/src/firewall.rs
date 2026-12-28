@@ -31,6 +31,9 @@ impl Dns {
     }
 }
 
+/// Roblox's network, where its game servers use high ports. No other game gets decoys.
+const ROBLOX: &str = "128.116.0.0/17";
+
 fn nft_rules(dns: Option<Dns>) -> String {
     let mut redirect = String::new();
     for (v6, family, ip) in [(false, "ipv4", "ip"), (true, "ipv6", "ip6")] {
@@ -50,6 +53,7 @@ table inet quietbox {{
     type filter hook postrouting priority 102; policy accept;
     oifname != \"lo\" meta mark & {MARK:#x} == 0 tcp dport {{ 80, 443 }} ct original packets 1-9 queue num {QUEUE} bypass
     oifname != \"lo\" meta mark & {MARK:#x} == 0 udp dport {{ 443, 19294-19344, 50000-50100 }} ct status & snat == 0 ct original packets 1-9 queue num {QUEUE} bypass
+    oifname != \"lo\" meta mark & {MARK:#x} == 0 ip daddr {ROBLOX} udp dport 49152-65535 ct status & snat == 0 ct original packets 1-9 queue num {QUEUE} bypass
   }}
   chain out {{
     type filter hook output priority -402; policy accept;
@@ -79,6 +83,8 @@ fn run(cmd: &str, args: &[&str], input: &str) -> io::Result<()> {
     Err(io::Error::other(format!("{cmd}: {}", err.lines().next().unwrap_or("failed"))))
 }
 
+const ROBLOX_PORTS: &str = "49152:65535 -d 128.116.0.0/17 -m addrtype --src-type LOCAL";
+
 /// (table, built-in chain, rules of our chain)
 fn ipt_rules(dns: Option<(u16, Option<IpAddr>)>) -> [(&'static str, &'static str, Vec<String>); 3] {
     let m = format!("{MARK:#x}/{MARK:#x}");
@@ -87,7 +93,7 @@ fn ipt_rules(dns: Option<(u16, Option<IpAddr>)>) -> [(&'static str, &'static str
         ["tcp", "udp"].map(|p| format!("! -o lo {except}-p {p} --dport 53 -j REDIRECT --to-ports {port}")).to_vec()
     });
     [
-        ("mangle", "POSTROUTING", [("tcp", "80,443"), ("udp", "443,19294:19344,50000:50100 -m addrtype --src-type LOCAL")].map(|(p, ports)| format!("! -o lo -p {p} -m multiport --dports {ports} -m connbytes --connbytes-dir original --connbytes-mode packets --connbytes 1:9 -m mark ! --mark {m} -j NFQUEUE --queue-num {QUEUE} --queue-bypass")).to_vec()),
+        ("mangle", "POSTROUTING", [("tcp", "80,443"), ("udp", "443,19294:19344,50000:50100 -m addrtype --src-type LOCAL"), ("udp", ROBLOX_PORTS)].map(|(p, ports)| format!("! -o lo -p {p} -m multiport --dports {ports} -m connbytes --connbytes-dir original --connbytes-mode packets --connbytes 1:9 -m mark ! --mark {m} -j NFQUEUE --queue-num {QUEUE} --queue-bypass")).to_vec()),
         ("raw", "OUTPUT", vec![format!("-m mark --mark {MARK:#x}/{MARK_TRACKED:#x} -j CT --notrack")]),
         ("nat", "OUTPUT", redirect),
     ]
@@ -119,7 +125,7 @@ pub fn install(dns: Option<Dns>) -> io::Result<Kind> {
 fn install_iptables(cmd: &str, dns: Option<(u16, Option<IpAddr>)>) -> io::Result<()> {
     for (table, hook, rules) in ipt_rules(dns) {
         ipt(cmd, table, "-N QUIETBOX")?;
-        for rule in rules {
+        for rule in rules.iter().filter(|r| cmd == "iptables" || !r.contains(ROBLOX)) {
             ipt(cmd, table, &format!("-A QUIETBOX {rule}"))?;
         }
         ipt(cmd, table, &format!("-I {hook} -j QUIETBOX"))?;

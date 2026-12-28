@@ -133,7 +133,7 @@ fn run_foreground(config: &Path) -> io::Result<()> {
 }
 
 /// The part of the configuration that matters here.
-type Wanted = (bool, String, Option<Profile>);
+type Wanted = (bool, String, Option<Profile>, u8);
 
 /// Follows the configuration file, so the app needs no rights to change anything.
 async fn run_loop(path: &Path, mut stop: watch::Receiver<bool>) -> io::Result<()> {
@@ -144,7 +144,7 @@ async fn run_loop(path: &Path, mut stop: watch::Receiver<bool>) -> io::Result<()
             tasks.shutdown().await;
             return Ok(());
         }
-        let wanted = Config::load(path).map(|c| (c.enabled, c.dns_server.clone(), c.active_profile().cloned()));
+        let wanted = Config::load(path).map(|c| (c.enabled, c.dns_server.clone(), c.active_profile().cloned(), c.udp_ttl));
         let mut pause = Duration::from_secs(1);
         let result = match wanted {
             Ok(w) if current.as_ref() == Some(&w) => Ok(()),
@@ -180,11 +180,11 @@ async fn run_loop(path: &Path, mut stop: watch::Receiver<bool>) -> io::Result<()
     }
 }
 
-fn activate((_, dns_spec, profile): &Wanted, tasks: &mut JoinSet<io::Result<()>>) -> io::Result<()> {
+fn activate((_, dns_spec, profile, udp_ttl): &Wanted, tasks: &mut JoinSet<io::Result<()>>) -> io::Result<()> {
     if let Some(p) = profile {
         let engine = Engine::new(p.clone())
             .ok_or_else(|| io::Error::other(format!("the strategy of \"{}\" is not for packets", p.name)))?;
-        tasks.spawn(Queue::open()?.run(Arc::new(Mutex::new(Some(engine)))));
+        tasks.spawn(Queue::open()?.run(Arc::new(Mutex::new(Some(engine.with_udp_ttl(*udp_ttl))))));
     }
     let server: Arc<Server> = Arc::new(dns_spec.parse().map_err(io::Error::other)?);
     tasks.spawn(DnsRelay::open(server)?.run());
