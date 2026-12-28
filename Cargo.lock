@@ -219,7 +219,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
  "x11rb",
 ]
 
@@ -544,7 +544,7 @@ dependencies = [
 [[package]]
 name = "blockcheck"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#ede5505f2c45388ed1a52a7dcfca1e95b1280c77"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
 dependencies = [
  "core-engine",
  "dns-resolver",
@@ -836,7 +836,7 @@ dependencies = [
 [[package]]
 name = "core-engine"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#ede5505f2c45388ed1a52a7dcfca1e95b1280c77"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
 dependencies = [
  "fastrand",
  "serde",
@@ -1102,8 +1102,9 @@ dependencies = [
 [[package]]
 name = "dns-resolver"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#ede5505f2c45388ed1a52a7dcfca1e95b1280c77"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#d9efe2f544afdec4ed1e93d83a0320d2310f3d79"
 dependencies = [
+ "core-engine",
  "hickory-proto",
  "reqwest",
  "tokio",
@@ -1230,7 +1231,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4245,7 +4246,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4909,7 +4910,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
