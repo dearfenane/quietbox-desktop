@@ -84,7 +84,6 @@ fn stop_and_wait(svc: &windows_service::service::Service) -> io::Result<()> {
     Err(io::Error::other("the running service did not stop in time"))
 }
 
-/// Copies a binary into `dst`, moving an old locked copy aside if Windows still holds a mapping.
 fn copy_replace(src: &Path, dst: &Path) -> io::Result<()> {
     if src == dst {
         return Ok(());

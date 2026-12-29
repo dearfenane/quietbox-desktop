@@ -12,7 +12,6 @@ blockcheck.workspace = true
 core-engine.workspace = true
 dns-resolver.workspace = true
 slint = "1.19"
-quietbox-common.workspace = true
 tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]

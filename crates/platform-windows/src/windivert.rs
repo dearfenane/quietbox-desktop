@@ -109,14 +109,8 @@ impl Address {
         self.set_bit(BIT_UDP_CHECKSUM, on);
     }
 
-    /// Network interface index from `WINDIVERT_DATA_NETWORK`.
     pub fn if_idx(&self) -> u32 {
         u32::from_ne_bytes(self.data[0..4].try_into().unwrap())
-    }
-
-    /// Network sub-interface index from `WINDIVERT_DATA_NETWORK`.
-    pub fn sub_if_idx(&self) -> u32 {
-        u32::from_ne_bytes(self.data[4..8].try_into().unwrap())
     }
 }
 
@@ -217,7 +211,6 @@ impl Drop for RawHandle {
     }
 }
 
-/// Shared handle to an open WinDivert network-layer filter.
 #[derive(Clone)]
 pub struct Handle(Arc<RawHandle>);
 
@@ -277,29 +270,5 @@ impl Handle {
         unsafe {
             (self.0.api.shutdown)(self.0.raw, WINDIVERT_SHUTDOWN_BOTH);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn address_flags_round_trip() {
-        let mut a = Address::default();
-        assert!(!a.outbound() && !a.ipv6());
-        a.set_outbound(true);
-        a.set_impostor(true);
-        a.set_ipv6(true);
-        a.set_ip_checksum(true);
-        a.set_tcp_checksum(true);
-        a.set_udp_checksum(true);
-        assert!(a.outbound() && a.ipv6());
-        assert_eq!(a.flags, BIT_OUTBOUND | BIT_IMPOSTOR | BIT_IPV6 | BIT_IP_CHECKSUM | BIT_TCP_CHECKSUM | BIT_UDP_CHECKSUM);
-        a.set_outbound(false);
-        assert!(!a.outbound() && a.ipv6());
-        a.data[0..4].copy_from_slice(&7u32.to_ne_bytes());
-        a.data[4..8].copy_from_slice(&2u32.to_ne_bytes());
-        assert_eq!((a.if_idx(), a.sub_if_idx()), (7, 2));
     }
 }

@@ -10,7 +10,6 @@ edition = "2024"
 core-engine = { git = "https://github.com/quietbox-dpi/quietbox-core" }
 dns-resolver = { git = "https://github.com/quietbox-dpi/quietbox-core" }
 blockcheck = { git = "https://github.com/quietbox-dpi/quietbox-core" }
-quietbox-common = { git = "https://github.com/quietbox-dpi/quietbox-common" }
 platform-linux = { path = "crates/platform-linux" }
 platform-windows = { path = "crates/platform-windows" }
 fastrand = "2"

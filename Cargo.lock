@@ -219,7 +219,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
  "x11rb",
 ]
 
@@ -544,7 +544,7 @@ dependencies = [
 [[package]]
 name = "blockcheck"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#49a308fd36efef4ef5d51b742874c164ecd5ae81"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#433173d78db9076e50f776ec4be4648e5c873588"
 dependencies = [
  "core-engine",
  "dns-resolver",
@@ -836,12 +836,14 @@ dependencies = [
 [[package]]
 name = "core-engine"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#49a308fd36efef4ef5d51b742874c164ecd5ae81"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#433173d78db9076e50f776ec4be4648e5c873588"
 dependencies = [
  "fastrand",
+ "quietbox-common",
  "serde",
  "socket2",
  "tokio",
+ "toml",
 ]
 
 [[package]]
@@ -1102,7 +1104,7 @@ dependencies = [
 [[package]]
 name = "dns-resolver"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#49a308fd36efef4ef5d51b742874c164ecd5ae81"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#433173d78db9076e50f776ec4be4648e5c873588"
 dependencies = [
  "core-engine",
  "hickory-proto",
@@ -1231,7 +1233,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3697,7 +3699,6 @@ dependencies = [
  "core-engine",
  "dns-resolver",
  "nfq",
- "quietbox-common",
  "socket2",
  "tokio",
 ]
@@ -3709,7 +3710,6 @@ dependencies = [
  "core-engine",
  "dns-resolver",
  "fastrand",
- "quietbox-common",
  "smoltcp",
  "tokio",
  "windows-service",
@@ -3856,12 +3856,7 @@ dependencies = [
 [[package]]
 name = "quietbox-common"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-common#b601bc9e3964204652a043fec930e201edbd715c"
-dependencies = [
- "core-engine",
- "serde",
- "toml",
-]
+source = "git+https://github.com/quietbox-dpi/quietbox-common#eedd367306f9c514a6df2dbc17b806982d95d3e9"
 
 [[package]]
 name = "quietboxd"
@@ -4246,7 +4241,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4910,7 +4905,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -5271,7 +5266,6 @@ dependencies = [
  "dns-resolver",
  "platform-linux",
  "platform-windows",
- "quietbox-common",
  "slint",
  "slint-build",
  "tokio",

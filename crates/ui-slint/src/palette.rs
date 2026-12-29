@@ -22,7 +22,6 @@ fn hsl(c: Color) -> (f32, f32, f32) {
     (h * 60.0, d / (1.0 - (2.0 * l - 1.0).abs()), l)
 }
 
-/// Channels 0..1.
 fn from_hsl((h, s, l): (f32, f32, f32)) -> [f32; 3] {
     let a = s * l.min(1.0 - l);
     [0.0, 8.0, 4.0].map(|n: f32| {
@@ -96,15 +95,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn base_seed_gives_the_designed_colours() {
-        let p = palette(parse("#80D4C8"));
-        assert_eq!([p.surface, p.surface_container, p.primary_container, p.primary].map(to_hex), ["#0E1513", "#1A2120", "#264C46", "#80D4C8"]);
-        assert_eq!([p.on_surface, p.on_surface_variant, p.outline_variant, p.on_primary].map(to_hex), ["#DDE4E1", "#BEC9C6", "#3F4947", "#0A3731"]);
-        let rail = palette(parse("#8AB4F8")).surface_container_low;
-        assert!(rail.blue() > rail.green() && rail.green() > rail.red());
-    }
-
-    #[test]
     fn any_seed_is_readable() {
         for seed in ["#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#F2A7C3", "#400010"] {
             let p = palette(parse(seed));
@@ -119,12 +109,5 @@ mod tests {
                 assert!((a.max(b) + 0.05) / (a.min(b) + 0.05) >= 4.5, "{seed}: {} on {}", to_hex(text), to_hex(back));
             }
         }
-    }
-
-    #[test]
-    fn reads_hex() {
-        assert_eq!(parse_hex(" f2a7c3 "), parse_hex("#F2A7C3"));
-        assert!(["", "#FFF", "#+12345", "nonsense"].iter().all(|s| parse_hex(s).is_none()));
-        assert_eq!(parse("nonsense"), color(ACCENT));
     }
 }

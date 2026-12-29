@@ -1,8 +1,7 @@
 //! `quietboxd`: the background service, and the root side of the app's setup.
 use crate::{firewall::{self, Dns}, queue::{Queue, Shared}, service, status::{self, Status}};
-use core_engine::{config::Profile, engine::Engine};
+use core_engine::{config::{Config, Profile}, engine::Engine};
 use dns_resolver::{Server, Stub};
-use quietbox_common::Config;
 use std::{io, net::Ipv6Addr, path::Path, process::{Command, exit}, sync::{Arc, Mutex}, time::Duration};
 use tokio::{io::{AsyncBufReadExt, BufReader}, signal::unix::{SignalKind, signal}, task::JoinSet, time::sleep};
 
@@ -49,7 +48,6 @@ async fn until_signal(work: impl Future<Output = io::Result<()>>) -> io::Result<
     }
 }
 
-/// The part of the configuration that matters here.
 type Wanted = (bool, String, Option<Profile>, u8);
 
 /// Follows the configuration file, so the app needs no rights to change anything.

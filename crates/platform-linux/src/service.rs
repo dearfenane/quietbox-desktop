@@ -9,7 +9,6 @@ const DAEMON: &str = "/usr/local/bin/quietboxd";
 enum Init {
     Systemd,
     OpenRc,
-    /// Directory for services, directory of enabled services.
     Runit(&'static str, &'static str),
     S6,
     Dinit,
@@ -164,7 +163,6 @@ fn put(path: &str, content: &[u8], mode: u32) -> io::Result<()> {
     fs::rename(tmp, path)
 }
 
-/// Copies the running program, enables it at boot and starts it.
 pub fn install(config: &str) -> io::Result<()> {
     let init = supported()?;
     let files = init.files(config)?;

@@ -20,7 +20,7 @@ pub fn category(name: &str) -> &str {
         "Radio, Audio & Media" => "Radyo, Ses ve Medya",
         "Sports & Tickets" => "Spor ve Bilet",
         "News & Reference" => "Haber ve Kaynak",
-        quietbox_common::CUSTOM => "Özel Siteler",
+        core_engine::config::CUSTOM => "Özel Siteler",
         // still in the configuration of older versions
         "VPN providers" => "VPN Sağlayıcıları",
         "Crypto exchanges" => "Kripto Borsaları",
@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn built_in_names_are_translated() {
-        for c in quietbox_common::Config::default().categories {
+        for c in core_engine::config::Config::default().categories {
             assert_ne!(category(&c.name), c.name);
         }
         assert_eq!(stored_profile(shown_profile(SCAN_PROFILE)), SCAN_PROFILE);

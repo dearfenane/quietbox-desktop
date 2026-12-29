@@ -7,6 +7,5 @@ edition.workspace = true
 core-engine.workspace = true
 dns-resolver.workspace = true
 nfq = "0.2"
-quietbox-common.workspace = true
 socket2.workspace = true
 tokio = { workspace = true, features = ["io-std", "process", "signal"] }

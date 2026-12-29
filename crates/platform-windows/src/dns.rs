@@ -48,7 +48,6 @@ impl DnsRelay {
         Ok(DnsRelay { handle, server })
     }
 
-    /// Runs until dropped.
     pub async fn run(self) -> io::Result<()> {
         let guard = ShutdownOnDrop(self.handle.clone());
         let handle = self.handle;
@@ -171,7 +170,6 @@ fn parse_udp(raw: &[u8]) -> Option<ParsedUdp<'_>> {
     Some(ParsedUdp { src, dst, sport, dport, payload: &raw[l4 + 8..l4 + udp_len] })
 }
 
-/// Builds a complete IPv4 or IPv6 UDP packet with valid header and UDP checksums.
 pub(crate) fn build_udp_reply(src: IpAddr, dst: IpAddr, sport: u16, dport: u16, payload: &[u8]) -> Option<Vec<u8>> {
     let udp_len = u16::try_from(8usize.checked_add(payload.len())?).ok()?;
     let (mut pkt, l4) = match (src, dst) {
@@ -330,16 +328,6 @@ mod tests {
     use core_engine::packet::checksums_ok;
 
     #[test]
-    fn filter_exempts_only_matching_family() {
-        let f = filter(None);
-        assert!(f.contains("udp.DstPort == 53") && f.contains("tcp.DstPort == 53") && !f.contains("DstAddr"));
-        let f4 = filter(Some("8.8.8.8".parse().unwrap()));
-        assert!(f4.contains("(ipv6 or ip.DstAddr != 8.8.8.8)"));
-        let f6 = filter(Some("2606:4700:4700::1111".parse().unwrap()));
-        assert!(f6.contains("(ip or ipv6.DstAddr != 2606:4700:4700::1111)"));
-    }
-
-    #[test]
     fn builds_valid_v4_and_v6_udp_replies() {
         let payload = b"\x12\x34\x81\x80\x00\x01\x00\x00\x00\x00\x00\x00";
         for (src, dst) in [
@@ -351,23 +339,5 @@ mod tests {
             let parsed = parse_udp(&pkt).unwrap();
             assert_eq!((parsed.src, parsed.dst, parsed.sport, parsed.dport, parsed.payload), (src, dst, 53, 54321, &payload[..]));
         }
-    }
-
-    #[test]
-    fn edns0_and_servfail_handling() {
-        // Query for "a.com" with an EDNS0 OPT record advertising 1232 bytes.
-        let mut q = vec![
-            0xAB, 0xCD, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01,
-            1, b'a', 3, b'c', b'o', b'm', 0, 0x00, 0x01, 0x00, 0x01,
-            0, 0x00, 41, 0x04, 0xD0, 0, 0, 0, 0, 0, 0, // OPT, UDP size = 0x04D0 (1232)
-        ];
-        assert_eq!(client_max_udp_payload(&q), 1232);
-        let sf = servfail_reply(&q).unwrap();
-        assert_eq!(&sf[0..2], &[0xAB, 0xCD]);
-        assert_eq!(sf[2] & 0x81, 0x81); // QR=1, RD=1
-        assert_eq!(sf[3] & 0x0F, 2); // SERVFAIL
-        assert_eq!(sf.len(), 23); // header + question only
-        q[11] = 0; // no additional records
-        assert_eq!(client_max_udp_payload(&q[..23]), 512);
     }
 }

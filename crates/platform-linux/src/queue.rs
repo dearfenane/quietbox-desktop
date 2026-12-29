@@ -20,7 +20,6 @@ pub struct Queue {
 
 struct Sockets {
     v4: Socket,
-    /// Absent where IPv6 is disabled.
     v6: Option<Socket>,
 }
 
@@ -52,7 +51,6 @@ impl Queue {
         Ok(Queue { queue, replacements: Sockets::open(MARK)?, openers: Sockets::open(MARK_TRACKED)? })
     }
 
-    /// Runs until dropped.
     pub async fn run(mut self, engine: Shared) -> io::Result<()> {
         let mut out = vec![];
         loop {

@@ -12,7 +12,7 @@ pub(crate) use platform_windows as platform;
 slint::include_modules!();
 
 use controller::{Cmd, Controller};
-use quietbox_common::Config;
+use core_engine::config::Config;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use std::path::PathBuf;
 
@@ -37,7 +37,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     app.set_accents(ModelRc::new(VecModel::from(palette::ACCENTS.map(|c| slint::Color::from_argb_encoded(0xFF00_0000 | c)).to_vec())));
 
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel();
-    // The receiver only goes away when the program ends.
     macro_rules! on {
         ($($setter:ident($($arg:ident),*) => $cmd:expr;)*) => {$({
             let tx = tx.clone();

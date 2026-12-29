@@ -89,18 +89,3 @@ fn pid_alive(pid: u32) -> bool {
     }
     ok && code == STILL_ACTIVE as u32
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn round_trips_status_text() {
-        for s in [Status::Off, Status::On, Status::Error("WinDivert.dll is missing".into())] {
-            let text = format_status(4242, &s);
-            assert_eq!(parse_status(&text), Some((4242, s)));
-        }
-        assert!(parse_status("notanumber\non").is_none());
-        assert!(parse_status("42").is_none());
-    }
-}

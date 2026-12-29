@@ -256,7 +256,6 @@ impl Helper {
         self.reply().await
     }
 
-    /// Uses `strategy` for every host.
     pub async fn strategy(&mut self, strategy: &Strategy) -> io::Result<()> {
         self.command(&format!("strategy {strategy}")).await
     }

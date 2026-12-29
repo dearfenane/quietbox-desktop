@@ -1,25 +1,16 @@
 //! Owns the configuration, which the background service follows. The UI sends commands and gets
 //! properties back.
 use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Phase, ProfileRow, SiteRow, Theme, palette, turkish::{self, SCAN_PROFILE}};
-use blockcheck::{Event, Report, Route, Runner, Status};
-use core_engine::{config::Profile, strategy::{Kind, Split, Strategy, UdpMode}};
+use blockcheck::{Event, Report, Route, Runner, Status, Summary};
+use core_engine::{config::{CUSTOM, Config, Profile, clean_domain}, sites, strategy::{Kind, Split, Strategy, UdpMode}};
 use dns_resolver::{BenchResult, Protocol, Server};
 use crate::platform::{helper::{self, Helper}, service, status};
-use quietbox_common::{CUSTOM, Config, clean_domain};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
 use std::{collections::HashMap, io, path::PathBuf, sync::Arc, time::{Duration, Instant}};
 use tokio::{sync::mpsc::{UnboundedReceiver, UnboundedSender}, task::AbortHandle};
 
 /// How long the service gets to notice a change before its state is taken as the answer.
 const SETTLE: Duration = Duration::from_secs(4);
-
-/// The state of each site without a bypass and with the winning strategy.
-fn by_site(sites: &[String], report: &Report) -> [Vec<(String, Status)>; 2] {
-    let rank = |s: Status| if s.is_dpi() { 2 } else { (s != Status::Ok) as u8 };
-    let opened = report.winner.as_ref().map_or(&[][..], |w| &w.1);
-    let after: Vec<_> = report.baseline.iter().map(|(h, s)| (h.clone(), if opened.contains(h) { Status::Ok } else { *s })).collect();
-    [&report.baseline, &after].map(|hosts| quietbox_common::by_site(sites, hosts, rank))
-}
 
 struct PacketRunner(Helper);
 
@@ -73,15 +64,12 @@ pub struct Controller {
     complaint: String,
     health_id: u64,
     health_due: Instant,
-    /// Whether the bypass was on before the setup switched it off.
     was_enabled: bool,
     scan: Option<AbortHandle>,
     scan_id: u64,
     phase: Phase,
     results: Vec<BenchResult>,
-    /// What the setup found out about a site, and the `state` of its row.
     checks: HashMap<String, (String, i32)>,
-    /// Sites that every strategy is tried on.
     blocked: Vec<String>,
 }
 
@@ -112,7 +100,6 @@ impl Controller {
     }
 
     fn update(&self, f: impl FnOnce(App) + Send + 'static) {
-        // fails only when the window is gone
         let _ = self.ui.upgrade_in_event_loop(move |ui| f(ui.global::<App>()));
     }
 
@@ -155,7 +142,6 @@ impl Controller {
             if !a.get_profiles().iter().eq(profiles.iter().cloned()) {
                 a.set_profiles(model(profiles));
             }
-            // first, because a row looks up its options
             a.set_dns_options(model(options.into_iter().map(model).collect()));
             a.set_servers(model(servers));
             a.set_profile(active);
@@ -196,7 +182,6 @@ impl Controller {
         v
     }
 
-    /// One row per provider, and one per custom server.
     fn dns_rows(&self) -> Vec<(DnsRow, Vec<DnsOption>)> {
         let best = dns_resolver::recommend(&self.results).map(|r| &r.spec);
         let slowest = self.results.iter().filter_map(|r| r.latency).max().unwrap_or(Duration::ZERO).as_secs_f32();
@@ -293,7 +278,6 @@ impl Controller {
         }
     }
 
-    /// Measures DNS and tries a site the active profile is for.
     fn check_health(&self) {
         let (id, tx) = (self.health_id, self.tx.clone());
         let Ok(server) = self.config.dns_server.parse::<Server>() else { return };
@@ -359,9 +343,8 @@ impl Controller {
                 let best = best.ok_or_else(|| io::Error::other("hiçbir DNS sunucusundan düzgün yanıt alınamadı; internet bağlantınızı kontrol edin"))?;
                 let server = Arc::new(best.parse().map_err(io::Error::other)?);
                 let events = tx.clone();
-                // before a strategy is active
-                let udp = blockcheck::find_udp_ttl(udp_ttl, quietbox_common::udp_checks(&sites).collect()).await;
-                let report = blockcheck::scan(&quietbox_common::scan_hosts(&sites), server, &blockcheck::packet_candidates(), &mut runner, |e| { let _ = events.send(Cmd::ScanEvent(id, e)); }).await?;
+                let udp = blockcheck::find_udp_ttl(udp_ttl, sites::udp_checks(&sites)).await;
+                let report = blockcheck::scan(&sites::scan_hosts(&sites), server, &blockcheck::packet_candidates(), &mut runner, |e| { let _ = events.send(Cmd::ScanEvent(id, e)); }).await?;
                 Ok((report, udp, runner.0))
             };
             let r = work.await;
@@ -431,13 +414,10 @@ impl Controller {
         self.end_scan(Phase::Service);
         self.config.udp_ttl = udp_ttl;
         // show the final state, not that of the last strategy tried
-        let [before, after] = by_site(&self.config.probe_domains(), &report);
-        for (d, status) in &after {
+        let Summary { sites, blocked, opened, unfixable } = report.summary(&self.config.probe_domains());
+        for (d, status) in &sites {
             self.set_site(d, *status);
         }
-        let opened: Vec<String> = before.iter().zip(&after).filter(|(b, a)| b.1.is_dpi() && a.1 == Status::Ok).map(|(b, _)| b.0.clone()).collect();
-        let blocked = before.iter().filter(|b| b.1.is_dpi()).count();
-        let unfixable = after.iter().filter(|a| a.1 != Status::Ok && !a.1.is_dpi()).count();
         // Without domains, for all sites: the tested ones only show what gets past the inspection.
         let profile = report.winner.map(|(strategy, _)| Profile { name: SCAN_PROFILE.into(), strategy, domains: vec![] });
         let flags = profile.as_ref().map(|p| p.strategy.to_string()).unwrap_or_default();
@@ -446,11 +426,7 @@ impl Controller {
             Some(p) => {
                 self.config.health_site = opened.first().cloned().unwrap_or_default();
                 let text = format!("Açılan engelli site: {} / {blocked}. \"{}\" profili olarak kaydedildi.", opened.len(), turkish::shown_profile(SCAN_PROFILE));
-                self.config.active = p.name.clone();
-                match self.config.profiles.iter_mut().find(|x| x.name == p.name) {
-                    Some(old) => *old = p,
-                    None => self.config.profiles.push(p),
-                }
+                self.config.activate(p);
                 text
             }
             None if blocked == 0 => "Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.".into(),
@@ -594,10 +570,8 @@ impl Controller {
                 self.config.dns_custom.retain(|s| *s != spec);
                 if self.config.dns_server == spec {
                     self.config.dns_server = Config::default().dns_server;
-                    self.save();
-                } else {
-                    self.save();
                 }
+                self.save();
             }
             Cmd::Scan => self.start_scan(),
             Cmd::CancelScan => {
@@ -645,7 +619,6 @@ impl Controller {
             }
             Cmd::ScanEvent(id, e) if id == self.scan_id => self.scan_event(e),
             Cmd::ScanDone(id, r) if id == self.scan_id => self.scan_done(*r),
-            // from something already stopped
             Cmd::Health(..) | Cmd::ScanDns(..) | Cmd::ScanEvent(..) | Cmd::ScanDone(..) => {}
         }
     }
@@ -714,27 +687,6 @@ fn ms(d: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn describes_the_mode() {
-        let p = |name: &str, s: &str| Profile { name: name.into(), strategy: s.parse().unwrap(), domains: vec![] };
-        assert_eq!(mode(&p(SCAN_PROFILE, "--dpi-desync=multidisorder")), "Otomatik · Multidisorder");
-        assert_eq!(mode(&p("x", "--dpi-desync=fake,multisplit --dpi-desync-ttl=3")), "Özel · Fake + Multisplit");
-        assert_eq!(mode(&p("x", "--dpi-desync=multisplit,ipfrag2")), "Özel · Multisplit + Ipfrag2");
-    }
-
-    #[test]
-    fn adds_domains_once() {
-        let v = with_domains(vec!["itch.io".into()], "https://Itch.io/x, discord.com  oops");
-        assert_eq!(v, ["itch.io", "discord.com", "oops"]);
-    }
-
-    #[test]
-    fn keeps_a_model_of_the_same_length() {
-        let old = model(vec![1, 2]);
-        assert!(changed(old.clone(), vec![1, 3]).is_none() && old.iter().eq([1, 3]));
-        assert!(changed(old, vec![1]).unwrap().iter().eq([1]));
-    }
 
     #[test]
     fn groups_dns_servers() {

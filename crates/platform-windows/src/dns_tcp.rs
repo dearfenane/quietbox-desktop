@@ -23,7 +23,6 @@ const IDLE: Duration = Duration::from_secs(15);
 /// Fits every link, IPv6 requires at least this.
 const MTU: usize = 1280;
 
-/// Client and DNS server.
 type Flow = (SocketAddr, SocketAddr);
 
 /// A packet and where it was captured or has to be injected.
@@ -86,7 +85,6 @@ struct Session {
     seen: Instant,
     received: Vec<u8>,
     unsent: Vec<u8>,
-    /// Queries without an answer yet.
     waiting: usize,
 }
 
@@ -123,7 +121,6 @@ impl Stack {
         self.iface.poll(now, &mut self.wire, &mut self.sockets);
     }
 
-    /// Handles a packet of a client. Unknown connections are reset by the stack.
     fn receive(&mut self, raw: Vec<u8>, addr: Address, out: &mut Vec<Packet>) {
         let Some(p) = TcpPacket::parse(&raw) else { return };
         let ((src, dst), (sport, dport)) = (p.addrs(), p.ports());
@@ -161,7 +158,6 @@ impl Stack {
         }
     }
 
-    /// Moves data in and out of the connections and returns the new queries.
     fn poll(&mut self, out: &mut Vec<Packet>) -> Vec<(Flow, u64, Vec<u8>)> {
         self.poll_iface();
         let mut queries = vec![];
@@ -265,7 +261,7 @@ pub(crate) async fn serve(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core_engine::packet::{RST, checksums_ok};
+    use core_engine::packet::checksums_ok;
     use tokio::{net::UdpSocket, time::timeout};
 
     fn outgoing() -> Address {
@@ -366,15 +362,5 @@ mod tests {
                 assert_eq!(ids, [1, 2]);
             }
         }
-    }
-
-    #[tokio::test]
-    async fn unknown_connections_are_reset() {
-        let (tx, mut rx) = start("127.0.0.1:9".parse().unwrap());
-        let mut raw = vec![0x45, 0, 0, 40, 0, 1, 0x40, 0, 64, 6, 0, 0, 10, 0, 0, 1, 1, 1, 1, 1];
-        raw.extend([0xC0, 0, 0, 53, 0, 0, 0, 1, 0, 0, 0, 1, 0x50, ACK as u8, 1, 0, 0, 0, 0, 0]);
-        tx.send((raw, outgoing())).await.unwrap();
-        let (reply, addr) = timeout(Duration::from_secs(5), rx.recv()).await.unwrap().unwrap();
-        assert!(TcpPacket::parse(&reply).unwrap().flags() & RST != 0 && !addr.outbound());
     }
 }

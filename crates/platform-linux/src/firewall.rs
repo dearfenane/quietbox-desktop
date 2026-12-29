@@ -103,7 +103,6 @@ fn ipt(cmd: &str, table: &str, args: &str) -> io::Result<()> {
     run(cmd, &["-w", "-t", table].into_iter().chain(args.split(' ')).collect::<Vec<_>>(), "")
 }
 
-/// Installs the rules with nftables, or with iptables where nftables is missing or refuses.
 pub fn install(dns: Option<Dns>) -> io::Result<Kind> {
     remove();
     let nft = match run("nft", &["-f", "-"], &nft_rules(dns)) {

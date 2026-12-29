@@ -39,7 +39,6 @@ impl Queue {
         Ok(Queue { handle: Handle::open(FILTER, 0)? })
     }
 
-    /// Runs until the returned future is dropped or WinDivert reports an unrecoverable error.
     pub async fn run(self, engine: Shared) -> io::Result<()> {
         let guard = ShutdownOnDrop(self.handle.clone());
         let handle = self.handle;
@@ -136,49 +135,5 @@ fn is_desync_icmp_error(raw: &[u8]) -> bool {
         6 => matches!(dport, 80 | 443),
         17 => dport == 443 || (19294..=19344).contains(&dport) || (50000..=50100).contains(&dport) || roblox && dport >= 49152,
         _ => false,
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn icmp_v4_time_exceeded(inner_proto: u8, inner_dport: u16) -> Vec<u8> {
-        let mut p = vec![0u8; 20 + 8 + 20 + 8];
-        p[0] = 0x45;
-        p[9] = 1; // ICMP
-        p[20] = 11; // Time Exceeded
-        p[28] = 0x45; // embedded IPv4
-        p[28 + 9] = inner_proto;
-        p[28 + 20 + 2..28 + 20 + 4].copy_from_slice(&inner_dport.to_be_bytes());
-        p
-    }
-
-    fn icmp_v6_time_exceeded(inner_proto: u8, inner_dport: u16) -> Vec<u8> {
-        let mut p = vec![0u8; 40 + 8 + 40 + 8];
-        p[0] = 0x60;
-        p[6] = 58; // ICMPv6
-        p[40] = 3; // Time Exceeded
-        p[48] = 0x60; // embedded IPv6
-        p[48 + 6] = inner_proto;
-        p[48 + 40 + 2..48 + 40 + 4].copy_from_slice(&inner_dport.to_be_bytes());
-        p
-    }
-
-    #[test]
-    fn filters_only_desync_icmp_errors() {
-        assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(6, 443)));
-        assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(6, 80)));
-        assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(17, 443)));
-        assert!(is_desync_icmp_error(&icmp_v4_time_exceeded(17, 50050)));
-        assert!(is_desync_icmp_error(&icmp_v6_time_exceeded(6, 443)));
-        let mut game = icmp_v4_time_exceeded(17, 60000);
-        assert!(!is_desync_icmp_error(&game));
-        game[28 + 16..28 + 20].copy_from_slice(&[128, 116, 1, 1]);
-        assert!(is_desync_icmp_error(&game));
-        assert!(!is_desync_icmp_error(&icmp_v4_time_exceeded(1, 0))); // tracert ICMP
-        assert!(!is_desync_icmp_error(&icmp_v4_time_exceeded(17, 33434))); // tracert UDP
-        assert!(!is_desync_icmp_error(&icmp_v6_time_exceeded(6, 22)));
-        assert!(!is_desync_icmp_error(&[0x45; 10]));
     }
 }

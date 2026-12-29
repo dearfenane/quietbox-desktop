@@ -13,9 +13,9 @@ The UI is in Turkish only.
 - `crates/platform-linux`: Linux firewall rules (nftables/iptables), NFQUEUE loop and init service installation.
 - `crates/platform-windows`: Windows WinDivert capture/injection, transparent DNS relay (UDP and TCP port 53), UAC helper and Windows Service (SCM).
 - [quietbox-core](https://github.com/quietbox-dpi/quietbox-core): the DPI engine,
-  DNS and blockcheck.
-- [quietbox-common](https://github.com/quietbox-dpi/quietbox-common): the config
-  format and the list of sites to test.
+  DNS, blockcheck and the config file format.
+- [quietbox-common](https://github.com/quietbox-dpi/quietbox-common): the blocked
+  sites to test.
 
 ## Install
 
@@ -58,10 +58,9 @@ building only `ui-slint` breaks Setup.
     cargo test
     cargo clippy --all-targets -- -D warnings
 
-After a change in the other repos was pushed:
+To get the newest engine and sites (CI and releases do it themselves):
 
-    cargo update core-engine blockcheck dns-resolver
-    cargo update quietbox-common
+    cargo update core-engine quietbox-common
 
 ## Notes
 
