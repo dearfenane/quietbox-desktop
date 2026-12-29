@@ -27,7 +27,8 @@ command -v pkexec
 command -v nft
 
 code=0
-timeout 8 xvfb-run -a quietbox || code=$?
+# openSUSE's default is a screen with 256 colors
+timeout 8 xvfb-run -a -s "-screen 0 1280x1024x24" quietbox || code=$?
 [ $code = 124 ] || [ $code = 143 ] # still open when the time was up
 
 mkdir -p /run/systemd/system
