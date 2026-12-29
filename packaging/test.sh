@@ -12,7 +12,7 @@ elif command -v dnf; then
     dnf install -yq /dist/*.rpm xorg-x11-server-Xvfb
     remove="dnf remove -yq quietbox"
 elif command -v zypper; then
-    zypper -n install --allow-unsigned-rpm /dist/*.rpm xvfb-run
+    zypper -n install --allow-unsigned-rpm /dist/*.rpm xvfb-run Mesa-dri # every desktop has the graphics driver, the container does not
     remove="zypper -n remove quietbox"
 elif command -v pacman; then
     pacman -Syu --noconfirm xorg-server-xvfb

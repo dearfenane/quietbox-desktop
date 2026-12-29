@@ -25,7 +25,9 @@ The UI is in Turkish only.
 curl -fsSL 'https://quietbox-dpi.github.io/install/linux.sh' | bash
 ```
 
-To uninstall:
+Or take a package from [Releases](https://github.com/quietbox-dpi/quietbox-desktop/releases): `.deb` (Debian, Ubuntu), `.rpm` (Fedora, openSUSE), `.pkg.tar.zst` (Arch), `.apk` (Alpine) or `.flatpak`. Removing one of them also removes the background service, except with Flatpak: remove the service in the app's settings first. The Flatpak runs outside the sandbox, as the app changes the firewall.
+
+To uninstall what the script installed:
 
 ```sh
 curl -fsSL 'https://quietbox-dpi.github.io/install/linux.sh' | bash -s -- --uninstall
@@ -82,7 +84,7 @@ To get the newest engine and sites (CI and releases do it themselves):
 - **Linux**:
   - Setup and removing the service ask for the administrator password through `pkexec`. The app itself runs as a normal user.
   - Needs nftables or iptables, and systemd, OpenRC, runit, s6 or dinit.
-  - Setup copies `quietboxd` to `/usr/local/bin`, or to `/opt/quietbox` if that is read-only. A rebuild doesn't update that copy; run Setup again.
+  - Setup copies `quietboxd` to `/usr/local/bin`, or to `/opt/quietbox` if that is read-only. Only packages run it from `/usr/bin`. A rebuild doesn't update that copy; run Setup again.
   - The service follows `~/.config/quietbox/config.toml` live. When testing, set `XDG_CONFIG_HOME` to a temporary folder or you change your real connection.
 - **Windows**:
   - Setup and removing the service request administrator elevation once via UAC. The app itself runs as a normal user.
