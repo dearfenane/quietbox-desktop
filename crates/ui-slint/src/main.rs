@@ -67,7 +67,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     app.on_with_domains(|list, text| ModelRc::new(VecModel::from(controller::with_domains(list.iter().collect(), &text))));
     rt.spawn(Controller::new(config, path, ui.as_weak(), tx).run(rx));
-    ui.run()?;
+    if let Err(e) = ui.run() {
+        if std::env::var_os("SLINT_BACKEND").is_some() {
+            return Err(e.into());
+        }
+        // Slint notices a broken OpenGL too late to switch by itself, and needs a new process to start over
+        eprintln!("{e}\nquietbox: starting again without OpenGL");
+        rt.shutdown_background();
+        let status = std::process::Command::new(std::env::current_exe()?).env("SLINT_BACKEND", "software").status()?;
+        std::process::exit(status.code().unwrap_or(1));
+    }
     // An unfinished setup ends with the pipe to its helper. The service is not affected.
     rt.shutdown_timeout(std::time::Duration::from_secs(1));
     Ok(())
