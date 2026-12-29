@@ -219,7 +219,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
  "x11rb",
 ]
 
@@ -544,7 +544,7 @@ dependencies = [
 [[package]]
 name = "blockcheck"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#9d60df92fb3cc17b6690b21d0eda200be493c269"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#7499619b2c90f16f2e9d12c0e316804ab8d21d76"
 dependencies = [
  "core-engine",
  "dns-resolver",
@@ -836,7 +836,7 @@ dependencies = [
 [[package]]
 name = "core-engine"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#9d60df92fb3cc17b6690b21d0eda200be493c269"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#7499619b2c90f16f2e9d12c0e316804ab8d21d76"
 dependencies = [
  "fastrand",
  "quietbox-common",
@@ -1104,7 +1104,7 @@ dependencies = [
 [[package]]
 name = "dns-resolver"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-core#9d60df92fb3cc17b6690b21d0eda200be493c269"
+source = "git+https://github.com/quietbox-dpi/quietbox-core#7499619b2c90f16f2e9d12c0e316804ab8d21d76"
 dependencies = [
  "core-engine",
  "hickory-proto",
@@ -1233,7 +1233,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -3856,7 +3856,7 @@ dependencies = [
 [[package]]
 name = "quietbox-common"
 version = "0.1.0"
-source = "git+https://github.com/quietbox-dpi/quietbox-common#d51f6263f1bd2a1dc5acadfd9e287b362e95a275"
+source = "git+https://github.com/quietbox-dpi/quietbox-common#04787db9d3bf66ab24170029891c97e7e0aa1897"
 
 [[package]]
 name = "quietboxd"
@@ -4241,7 +4241,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
@@ -4905,7 +4905,7 @@ dependencies = [
  "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.7",
- "windows-sys 0.61.2",
+ "windows-sys 0.59.0",
 ]
 
 [[package]]
