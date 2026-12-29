@@ -57,6 +57,8 @@ const ERRORS: &[(&str, &str)] = &[
     ("the running service did not stop in time", "çalışan servis durmuyor"),
     ("unexpected helper process", "beklenmeyen yardımcı süreç"),
     ("this init system is not supported", "bu sistemin servis yöneticisi desteklenmiyor"),
+    ("add services.quietbox to your NixOS configuration first", "önce NixOS yapılandırmanıza services.quietbox ekleyin"),
+    ("remove services.quietbox from your NixOS configuration", "NixOS yapılandırmanızdan services.quietbox'ı kaldırın"),
     ("cannot be used in a service file", "servis dosyasında kullanılamıyor"),
     ("no usable firewall", "kullanılabilir güvenlik duvarı yok"),
     ("a part of the service stopped", "servisin bir bölümü durdu"),

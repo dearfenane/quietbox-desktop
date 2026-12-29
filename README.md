@@ -31,6 +31,21 @@ To uninstall:
 curl -fsSL 'https://quietbox-dpi.github.io/install/linux.sh' | bash -s -- --uninstall
 ```
 
+This also works on read-only systems such as SteamOS, Fedora Silverblue/Bazzite and openSUSE Aeon; nothing has to be unlocked. On a Steam Deck, use the desktop mode and set a password with `passwd` first, as Setup asks for it. There the service lives in `/opt/quietbox`.
+
+### NixOS
+
+Add the flake `github:quietbox-dpi/quietbox-desktop` to your inputs, then to your configuration:
+
+```nix
+imports = [ quietbox.nixosModules.default ];
+services.quietbox = { enable = true; user = "your-name"; };
+```
+
+After `nixos-rebuild switch`, start `quietbox` and run Setup.
+
+Without the app, leave out `user` and write the contents of `config.toml` in `services.quietbox.settings` instead.
+
 ### Windows
 
 Download the latest archive from [Releases](https://github.com/quietbox-dpi/quietbox-desktop/releases), extract it, and run `quietbox.exe`.
@@ -67,7 +82,7 @@ To get the newest engine and sites (CI and releases do it themselves):
 - **Linux**:
   - Setup and removing the service ask for the administrator password through `pkexec`. The app itself runs as a normal user.
   - Needs nftables or iptables, and systemd, OpenRC, runit, s6 or dinit.
-  - Setup copies `quietboxd` to `/usr/local/bin`. A rebuild doesn't update that copy; run Setup again.
+  - Setup copies `quietboxd` to `/usr/local/bin`, or to `/opt/quietbox` if that is read-only. A rebuild doesn't update that copy; run Setup again.
   - The service follows `~/.config/quietbox/config.toml` live. When testing, set `XDG_CONFIG_HOME` to a temporary folder or you change your real connection.
 - **Windows**:
   - Setup and removing the service request administrator elevation once via UAC. The app itself runs as a normal user.

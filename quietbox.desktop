@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=QuietBox
+Comment=DPI bypass and encrypted DNS tool
+Exec=quietbox
+Icon=quietbox
+Terminal=false
+Categories=Network;Utility;
+StartupWMClass=quietbox

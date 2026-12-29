@@ -2,8 +2,14 @@
 //! except `installed`.
 use std::{fs, io, os::unix::fs::PermissionsExt, path::Path, process::{Command, Stdio}};
 
-/// Root must not run a program from a folder the user can write to, so it gets its own copy.
-const DAEMON: &str = "/usr/local/bin/quietboxd";
+/// Root must not run a program from a folder the user can write to, so it gets its own copy. The second place is for
+/// systems with a read-only /usr, like SteamOS, which also keeps /opt and systemd services when it updates.
+const DAEMONS: [&str; 2] = ["/usr/local/bin/quietboxd", "/opt/quietbox/quietboxd"];
+
+/// NixOS takes services only from its configuration; the module in flake.nix adds ours.
+fn declarative() -> bool {
+    Path::new("/etc/NIXOS").exists()
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Init {
@@ -47,11 +53,11 @@ fn sh(commands: &[&str]) -> io::Result<()> {
 
 impl Init {
     /// Path, content and mode. The first one tells whether the service is installed.
-    fn files(self, config: &str) -> io::Result<Vec<(String, String, u32)>> {
+    fn files(self, config: &str, daemon: &str) -> io::Result<Vec<(String, String, u32)>> {
         if !config.starts_with('/') || !config.bytes().all(|c| c.is_ascii_alphanumeric() || b"/._-+".contains(&c)) {
             return Err(io::Error::other(format!("'{config}' cannot be used in a service file")));
         }
-        let run = format!("{DAEMON} run --config {config}");
+        let run = format!("{daemon} run --config {config}");
         let script = format!("#!/bin/sh\nexec {run} 2>&1\n");
         Ok(match self {
             Init::Systemd => vec![(
@@ -89,7 +95,7 @@ WantedBy=multi-user.target
                     "#!/sbin/openrc-run
 description=\"quietbox DPI bypass\"
 supervisor=supervise-daemon
-command=\"{DAEMON}\"
+command=\"{daemon}\"
 command_args=\"run --config {config}\"
 
 depend() {{
@@ -149,7 +155,17 @@ fn supported() -> io::Result<Init> {
 }
 
 pub fn installed() -> bool {
-    detect().and_then(|i| i.files("/x").ok()).is_some_and(|f| Path::new(&f[0].0).exists()) && Path::new(DAEMON).exists()
+    detect().and_then(|i| i.files("/x", "").ok()).is_some_and(|f| Path::new(&f[0].0).exists())
+        && (declarative() || DAEMONS.iter().any(|d| Path::new(d).exists()))
+}
+
+/// Fails early where `install` could not work.
+pub fn check() -> io::Result<()> {
+    supported()?;
+    if declarative() && !installed() {
+        return Err(io::Error::other("add services.quietbox to your NixOS configuration first"));
+    }
+    Ok(())
 }
 
 /// Replaces the file instead of writing into it: it may be a running program.
@@ -165,8 +181,17 @@ fn put(path: &str, content: &[u8], mode: u32) -> io::Result<()> {
 
 pub fn install(config: &str) -> io::Result<()> {
     let init = supported()?;
-    let files = init.files(config)?;
-    put(DAEMON, &fs::read("/proc/self/exe")?, 0o755)?;
+    if declarative() {
+        return sh(&["systemctl restart quietbox"]);
+    }
+    let program = fs::read("/proc/self/exe")?;
+    let [first, second] = DAEMONS;
+    let daemon = match put(first, &program, 0o755) {
+        Ok(()) => first,
+        Err(e) if e.kind() == io::ErrorKind::ReadOnlyFilesystem => put(second, &program, 0o755).map(|_| second)?,
+        Err(e) => return Err(e),
+    };
+    let files = init.files(config, daemon)?;
     for (path, content, mode) in files {
         put(&path, content.as_bytes(), mode)?;
     }
@@ -175,8 +200,11 @@ pub fn install(config: &str) -> io::Result<()> {
 
 pub fn uninstall() -> io::Result<()> {
     let init = supported()?;
+    if declarative() {
+        return Err(io::Error::other("remove services.quietbox from your NixOS configuration"));
+    }
     init.stop()?;
-    for (path, ..) in init.files("/x")? {
+    for (path, ..) in init.files("/x", "")? {
         fs::remove_file(&path)?;
         let dir = Path::new(&path).parent().expect("has a directory");
         if dir.ends_with("quietbox") {
@@ -188,7 +216,10 @@ pub fn uninstall() -> io::Result<()> {
         Init::S6 => sh(&["s6 repo sync", "s6 set commit", "s6 live install"])?,
         _ => {}
     }
-    fs::remove_file(DAEMON)
+    for d in DAEMONS.iter().filter(|d| Path::new(d).exists()) {
+        fs::remove_file(d)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -198,10 +229,10 @@ mod tests {
     #[test]
     fn every_init_runs_the_daemon() {
         for i in [Init::Systemd, Init::OpenRc, Init::Runit("/etc/sv", "/var/service"), Init::S6, Init::Dinit] {
-            let files = i.files("/home/a/quietbox.toml").unwrap();
-            assert!(files[0].1.contains(DAEMON) && files[0].1.contains("run --config /home/a/quietbox.toml"));
+            let files = i.files("/home/a/quietbox.toml", DAEMONS[1]).unwrap();
+            assert!(files[0].1.contains(DAEMONS[1]) && files[0].1.contains("run --config /home/a/quietbox.toml"));
             assert!(files.iter().all(|f| f.1.starts_with("#!") == (f.2 == 0o755)));
-            assert!(i.files("/x\nExecStart=/bin/evil").is_err());
+            assert!(i.files("/x\nExecStart=/bin/evil", DAEMONS[0]).is_err());
         }
     }
 }

@@ -116,6 +116,7 @@ async fn activate((_, dns, profile, udp_ttl): &Wanted, tasks: &mut JoinSet<io::R
 
 /// Takes commands from the app on stdin until it closes the pipe.
 async fn setup(config: &str) -> io::Result<()> {
+    service::check()?;
     let engine: Shared = Arc::default();
     let mut queue = tokio::spawn(Queue::open()?.run(engine.clone()));
     firewall::install(None)?;
