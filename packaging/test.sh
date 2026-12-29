@@ -12,7 +12,7 @@ elif command -v dnf; then
     dnf install -yq /dist/*.rpm xorg-x11-server-Xvfb
     remove="dnf remove -yq quietbox"
 elif command -v zypper; then
-    zypper -n install --allow-unsigned-rpm /dist/*.rpm xvfb-run # no Mesa-dri: this also tests the app without OpenGL
+    zypper -n install --allow-unsigned-rpm /dist/*.rpm xvfb-run dejavu-fonts # no Mesa-dri: this also tests the app without OpenGL
     remove="zypper -n remove quietbox"
 elif command -v pacman; then
     pacman -Syu --noconfirm xorg-server-xvfb
