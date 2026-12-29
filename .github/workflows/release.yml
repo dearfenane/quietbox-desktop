@@ -96,6 +96,30 @@ jobs:
           path: out/
           if-no-files-found: error
 
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      # always the newest engine and site list, so neither needs a commit here
+      - run: cargo update core-engine quietbox-common
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - name: Fetch WinDivert binaries
+        shell: pwsh
+        run: ./scripts/fetch-windivert.ps1 -Profile release
+      - name: Package Windows archive
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          New-Item -ItemType Directory -Path out/stage -Force | Out-Null
+          Copy-Item target/release/quietbox.exe, target/release/quietboxd.exe, target/release/WinDivert.dll, target/release/WinDivert64.sys out/stage/
+          Compress-Archive -Path out/stage/* -DestinationPath "out/quietbox-windows-x86_64-$tag.zip" -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quietbox-windows-x86_64
+          path: out/quietbox-windows-x86_64-*.zip
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
     needs: [linux, windows, packages]
