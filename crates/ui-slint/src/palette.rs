@@ -55,8 +55,8 @@ pub fn to_hex(c: Color) -> String {
     format!("#{:02X}{:02X}{:02X}", c.red(), c.green(), c.blue())
 }
 
-/// The designed scheme with the hue and saturation of `seed`. Luminance stays, so text is readable with any seed.
-pub fn palette(seed: Color) -> Palette {
+/// The designed dark or light scheme with the hue and saturation of `seed`. Luminance stays, so text is readable with any seed.
+pub fn palette(seed: Color, light: bool) -> Palette {
     let (base, new) = (hsl(color(BASE)), hsl(seed));
     let shift = |rgb| {
         let (h, s, _) = hsl(color(rgb));
@@ -70,23 +70,24 @@ pub fn palette(seed: Color) -> Palette {
         let [r, g, b] = from_hsl((h, s, high)).map(|v| (v * 255.0).round() as u8);
         Color::from_rgb_u8(r, g, b)
     };
+    let pick = |dark, on_light| shift(if light { on_light } else { dark });
     Palette {
         seed,
-        primary: shift(BASE),
-        on_primary: shift(0x0A3731),
-        primary_container: shift(0x264C46),
-        on_primary_container: shift(0x9CF1E4),
-        secondary_container: shift(0x334B47),
-        on_secondary_container: shift(0xCCE8E3),
-        surface: shift(0x0E1513),
-        surface_container_low: shift(0x161D1C),
-        surface_container: shift(0x1A2120),
-        surface_container_high: shift(0x252B2A),
-        surface_container_highest: shift(0x303635),
-        on_surface: shift(0xDDE4E1),
-        on_surface_variant: shift(0xBEC9C6),
-        outline: shift(0x899390),
-        outline_variant: shift(0x3F4947),
+        primary: pick(0x80D4C8, 0x006B60),
+        on_primary: pick(0x0A3731, 0xFFFFFF),
+        primary_container: pick(0x264C46, 0x9CF1E4),
+        on_primary_container: pick(0x9CF1E4, 0x00201C),
+        secondary_container: pick(0x334B47, 0xCCE8E3),
+        on_secondary_container: pick(0xCCE8E3, 0x05201C),
+        surface: pick(0x0E1513, 0xF5FBF8),
+        surface_container_low: pick(0x161D1C, 0xEFF5F2),
+        surface_container: pick(0x1A2120, 0xE9EFED),
+        surface_container_high: pick(0x252B2A, 0xE3EAE7),
+        surface_container_highest: pick(0x303635, 0xDDE4E1),
+        on_surface: pick(0xDDE4E1, 0x171D1C),
+        on_surface_variant: pick(0xBEC9C6, 0x3F4947),
+        outline: pick(0x899390, 0x6F7977),
+        outline_variant: pick(0x3F4947, 0xBEC9C6),
     }
 }
 
@@ -96,8 +97,8 @@ mod tests {
 
     #[test]
     fn any_seed_is_readable() {
-        for seed in ["#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#F2A7C3", "#400010"] {
-            let p = palette(parse(seed));
+        for (seed, light) in ["#000000", "#FFFFFF", "#0000FF", "#FFFF00", "#F2A7C3", "#400010"].iter().flat_map(|s| [(s, false), (s, true)]) {
+            let p = palette(parse(seed), light);
             for (text, back) in [
                 (p.on_primary, p.primary),
                 (p.on_primary_container, p.primary_container),

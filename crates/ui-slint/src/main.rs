@@ -63,6 +63,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         on_remove_site(s) => Cmd::RemoveSite(s.into());
         on_set_accent(c) => Cmd::SetAccent(palette::to_hex(c));
         on_set_accent_hex(s) => Cmd::SetAccent(s.into());
+        on_set_theme(s) => Cmd::SetTheme(s.into());
     }
     app.on_with_domains(|list, text| ModelRc::new(VecModel::from(controller::with_domains(list.iter().collect(), &text))));
     rt.spawn(Controller::new(config, path, ui.as_weak(), tx).run(rx));

@@ -1,4 +1,6 @@
-// Material 3 roles of a dark scheme. palette.rs computes them from the seed; these are the values of the default one.
+import { Palette as System } from "std-widgets.slint";
+
+// Material 3 roles. palette.rs computes them from the seed.
 export struct Palette {
     seed: color,
     primary: color,
@@ -19,7 +21,7 @@ export struct Palette {
 }
 
 export global Theme {
-    in-out property <Palette> p: {
+    in-out property <Palette> dark-p: {
         seed: #9BD48A, primary: #9BD48A, on-primary: #16380C,
         primary-container: #314C28, on-primary-container: #BAF0A9,
         secondary-container: #3A4B34, on-secondary-container: #D5E8CE,
@@ -27,9 +29,13 @@ export global Theme {
         surface-container-high: #272B25, surface-container-highest: #323630,
         on-surface: #E0E3DD, on-surface-variant: #C2C9BE, outline: #8D9389, outline-variant: #42493F,
     };
+    in-out property <Palette> light-p;
+    in-out property <string> mode: "dark";
+    out property <bool> light: root.mode == "light" || (root.mode == "system" && System.color-scheme == ColorScheme.light);
+    out property <Palette> p: root.light ? root.light-p : root.dark-p;
     // Material keeps these the same for every seed.
-    out property <color> error: #F2B8B5;
-    out property <color> error-container: #8C1D18;
-    out property <color> on-error-container: #F9DEDC;
-    out property <color> warn: #E8C37B;
+    out property <color> error: root.light ? #BA1A1A : #F2B8B5;
+    out property <color> error-container: root.light ? #FFDAD6 : #8C1D18;
+    out property <color> on-error-container: root.light ? #410002 : #F9DEDC;
+    out property <color> warn: root.light ? #8C5A00 : #E8C37B;
 }

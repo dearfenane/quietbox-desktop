@@ -69,6 +69,7 @@ export global App {
     callback toggle-site(string);
     callback set-accent(color);
     callback set-accent-hex(string);
+    callback set-theme(string);
 }
 
 component Page inherits ScrollView {
@@ -615,6 +616,20 @@ component Settings inherits Page {
     subtitle: "Değişiklikler hemen kaydedilir.";
     Card {
         Heading { text: "Görünüm"; }
+        Label { text: "Tema"; }
+        HorizontalLayout {
+            alignment: start;
+            spacing: 8px;
+            for t in [{ id: "system", name: "Sistem" }, { id: "dark", name: "Koyu" }, { id: "light", name: "Açık" }]: Button {
+                label: t.name;
+                primary: Theme.mode == t.id;
+                outlined: Theme.mode != t.id;
+                checkable: true;
+                checked: self.primary;
+                clicked => { App.set-theme(t.id); }
+            }
+        }
+        Divider { }
         Label { text: "Vurgu rengi"; }
         FlexboxLayout {
             spacing: 12px;
@@ -633,7 +648,7 @@ component Settings inherits Page {
                     height: 32px;
                     border-radius: 16px;
                     background: c;
-                    if c == Theme.p.seed: Check { color: Theme.p.on-primary; }
+                    if c == Theme.p.seed: Check { color: Theme.dark-p.on-primary; }
                 }
             }
         }

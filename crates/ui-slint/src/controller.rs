@@ -43,6 +43,7 @@ pub enum Cmd {
     ToggleCategory(usize),
     ToggleSite(String),
     SetAccent(String),
+    SetTheme(String),
     // From background tasks. The number tells results of an abandoned task apart.
     Health(u64, Option<Duration>, bool),
     Benchmarked(Vec<BenchResult>),
@@ -122,7 +123,13 @@ impl Controller {
     fn show(&self) {
         let c = &self.config;
         let accent = palette::parse(&c.accent);
-        let _ = self.ui.upgrade_in_event_loop(move |ui| ui.global::<Theme>().set_p(palette::palette(accent)));
+        let theme = c.theme.clone();
+        let _ = self.ui.upgrade_in_event_loop(move |ui| {
+            let t = ui.global::<Theme>();
+            t.set_dark_p(palette::palette(accent, false));
+            t.set_light_p(palette::palette(accent, true));
+            t.set_mode(theme.into());
+        });
         let profiles: Vec<ProfileRow> = c.profiles.iter().map(|p| ProfileRow {
             name: turkish::shown_profile(&p.name).into(),
             strategy: p.strategy.to_string().into(),
@@ -414,7 +421,7 @@ impl Controller {
         self.end_scan(Phase::Service);
         self.config.udp_ttl = udp_ttl;
         // show the final state, not that of the last strategy tried
-        let Summary { sites, blocked, opened, unfixable } = report.summary(&self.config.probe_domains());
+        let Summary { sites, blocked, opened, unfixable, ip_blocked } = report.summary(&self.config.probe_domains());
         for (d, status) in &sites {
             self.set_site(d, *status);
         }
@@ -434,6 +441,10 @@ impl Controller {
         };
         if unfixable > 0 {
             text += &format!("\n{unfixable} siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.");
+        }
+        if !ip_blocked.is_empty() {
+            self.config.disable_probes(&ip_blocked);
+            text += &format!("\nIP engeli olan siteler kapatıldı, bir sonraki kurulumda denenmeyecek: {}", ip_blocked.join(", "));
         }
         if !udp_blocked.is_empty() {
             text += &format!("\n{} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.", udp_blocked.join(", "));
@@ -594,6 +605,10 @@ impl Controller {
             }
             Cmd::ToggleSite(d) => {
                 self.config.toggle_probe(&d);
+                self.save();
+            }
+            Cmd::SetTheme(t) => {
+                self.config.theme = t;
                 self.save();
             }
             Cmd::SetAccent(c) => match palette::parse_hex(&c) {
