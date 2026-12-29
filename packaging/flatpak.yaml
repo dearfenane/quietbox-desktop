@@ -1,0 +1,27 @@
+# The app has to change the firewall and install a service, which no sandbox allows, so it runs on the host.
+id: org.quietbox.QuietBox
+runtime: org.freedesktop.Platform
+runtime-version: "25.08"
+sdk: org.freedesktop.Sdk
+command: quietbox
+finish-args: [--talk-name=org.freedesktop.Flatpak]
+rename-desktop-file: quietbox.desktop
+rename-icon: quietbox
+build-options: { strip: false, no-debuginfo: true }
+modules:
+  - name: quietbox
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 -t /app/lib/quietbox quietbox quietboxd
+      - install -Dm755 launcher /app/bin/quietbox
+      - install -Dm644 -t /app/share/applications quietbox.desktop
+      - install -Dm644 icon.png /app/share/icons/hicolor/256x256/apps/quietbox.png
+    sources:
+      - { type: file, path: ../bin/quietbox }
+      - { type: file, path: ../bin/quietboxd }
+      - { type: file, path: ../quietbox.desktop }
+      - { type: file, path: ../crates/ui-slint/assets/icon.png }
+      - type: script
+        dest-filename: launcher
+        commands:
+          - exec flatpak-spawn --host --watch-bus "$(sed -n 's/^app-path=//p' /.flatpak-info)/lib/quietbox/quietbox" "$@"

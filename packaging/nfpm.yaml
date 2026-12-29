@@ -1,0 +1,32 @@
+# The deb, rpm, pacman and apk packages. Expects the binaries in bin/.
+name: quietbox
+version: ${VERSION}
+arch: amd64
+maintainer: quietbox <https://github.com/quietbox-dpi>
+homepage: https://github.com/quietbox-dpi/quietbox-desktop
+description: DPI bypass and encrypted DNS tool
+
+contents:
+  - { src: bin/quietbox, dst: /usr/bin/quietbox, file_info: { mode: 0755 } }
+  - { src: bin/quietboxd, dst: /usr/bin/quietboxd, file_info: { mode: 0755 } }
+  - { src: quietbox.desktop, dst: /usr/share/applications/quietbox.desktop, file_info: { mode: 0644 } }
+  - { src: crates/ui-slint/assets/icon.png, dst: /usr/share/icons/hicolor/256x256/apps/quietbox.png, file_info: { mode: 0644 } }
+
+scripts:
+  postinstall: packaging/restart.sh
+  preremove: packaging/remove.sh
+archlinux:
+  scripts: { postupgrade: packaging/restart.sh }
+apk:
+  scripts: { postupgrade: packaging/restart.sh }
+
+# most of these are loaded at run time by the window toolkit
+overrides:
+  deb:
+    depends: [libfontconfig1, libxkbcommon0, libxkbcommon-x11-0, libx11-6, libx11-xcb1, libxcursor1, libxi6, libwayland-client0, libegl1, nftables | iptables, pkexec | policykit-1]
+  rpm: # library names, as Fedora and openSUSE name the packages differently
+    depends: [libfontconfig.so.1()(64bit), libxkbcommon.so.0()(64bit), libxkbcommon-x11.so.0()(64bit), libX11.so.6()(64bit), libX11-xcb.so.1()(64bit), libXcursor.so.1()(64bit), libXi.so.6()(64bit), libwayland-client.so.0()(64bit), libEGL.so.1()(64bit), nftables, /usr/bin/pkexec]
+  archlinux:
+    depends: [fontconfig, libxkbcommon, libxkbcommon-x11, libx11, libxcursor, libxi, wayland, libglvnd, nftables, polkit]
+  apk:
+    depends: [fontconfig, libgcc, libxkbcommon, libxkbcommon-x11, libx11, libxcursor, libxi, wayland-libs-client, mesa-egl, nftables, polkit]

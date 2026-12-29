@@ -31,6 +31,84 @@ jobs:
           name: quietbox-linux-x86_64
           path: out/quietbox-linux-x86_64-*.tar.gz
           if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bin-glibc
+          path: out/quietbox/
+
+  # Alpine has another C library, so it needs its own build.
+  alpine:
+    runs-on: ubuntu-latest
+    container: alpine:latest
+    steps:
+      - run: apk add bash cargo fontconfig-dev g++ git pkgconf tar
+      - uses: actions/checkout@v7
+      # always the newest engine and site list, so neither needs a commit here
+      - run: cargo update core-engine quietbox-common
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bin-musl
+          path: |
+            target/release/quietbox
+            target/release/quietboxd
+
+  packages:
+    needs: [linux, alpine]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bin-*
+      - name: Package deb, rpm, pacman and apk
+        run: |
+          mkdir out
+          pack() {
+            docker run --rm -v "$PWD:/w" -w /w -e VERSION goreleaser/nfpm:v2.49.2 package -f packaging/nfpm.yaml -p "$1" -t "out/quietbox-linux-x86_64-$GITHUB_REF_NAME.$2"
+          }
+          mv bin-glibc bin
+          pack deb deb
+          pack rpm rpm
+          pack archlinux pkg.tar.zst
+          mv bin bin-glibc
+          mv bin-musl bin
+          pack apk apk
+          mv bin bin-musl
+          mv bin-glibc bin
+      - name: Package Flatpak
+        run: |
+          sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder xvfb
+          flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak-builder --user --install-deps-from=flathub --repo=repo build packaging/flatpak.yaml
+          flatpak build-bundle repo "$PWD/out/quietbox-linux-x86_64-$GITHUB_REF_NAME.flatpak" org.quietbox.QuietBox --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+      - name: Start the Flatpak
+        run: |
+          flatpak install --user -y out/*.flatpak
+          xvfb-run -a dbus-run-session sh -c 'flatpak run org.quietbox.QuietBox & sleep 8; pgrep -af /files/lib/quietbox/quietbox'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: quietbox-linux-packages
+          path: out/
+          if-no-files-found: error
+
+  test-packages:
+    needs: packages
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:stable", "ubuntu:22.04", "fedora:latest", "opensuse/tumbleweed", "archlinux:latest", "alpine:latest"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: quietbox-linux-packages
+          path: dist
+      - run: docker run --rm --cap-add NET_ADMIN -v "$PWD/dist:/dist:ro" -v "$PWD/packaging:/packaging:ro" ${{ matrix.image }} sh /packaging/test.sh
 
   windows:
     runs-on: windows-latest
@@ -58,13 +136,14 @@ jobs:
 
   release:
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: [linux, windows]
+    needs: [linux, windows, test-packages]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: quietbox-*
           path: dist
           merge-multiple: true
       - name: Generate checksums

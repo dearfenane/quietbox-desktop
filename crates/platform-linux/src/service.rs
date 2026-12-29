@@ -6,6 +6,9 @@ use std::{fs, io, os::unix::fs::PermissionsExt, path::Path, process::{Command, S
 /// systems with a read-only /usr, like SteamOS, which also keeps /opt and systemd services when it updates.
 const DAEMONS: [&str; 2] = ["/usr/local/bin/quietboxd", "/opt/quietbox/quietboxd"];
 
+/// Only root can write to the copy of a distribution package, and upgrades replace it, so it runs from where it is.
+const PACKAGED: &str = "/usr/bin/quietboxd";
+
 /// NixOS takes services only from its configuration; the module in flake.nix adds ours.
 fn declarative() -> bool {
     Path::new("/etc/NIXOS").exists()
@@ -156,7 +159,7 @@ fn supported() -> io::Result<Init> {
 
 pub fn installed() -> bool {
     detect().and_then(|i| i.files("/x", "").ok()).is_some_and(|f| Path::new(&f[0].0).exists())
-        && (declarative() || DAEMONS.iter().any(|d| Path::new(d).exists()))
+        && (declarative() || DAEMONS.iter().chain([&PACKAGED]).any(|d| Path::new(d).exists()))
 }
 
 /// Fails early where `install` could not work.
@@ -179,18 +182,22 @@ fn put(path: &str, content: &[u8], mode: u32) -> io::Result<()> {
     fs::rename(tmp, path)
 }
 
+fn copy_daemon() -> io::Result<&'static str> {
+    let program = fs::read("/proc/self/exe")?;
+    let [first, second] = DAEMONS;
+    match put(first, &program, 0o755) {
+        Ok(()) => Ok(first),
+        Err(e) if e.kind() == io::ErrorKind::ReadOnlyFilesystem => put(second, &program, 0o755).map(|_| second),
+        Err(e) => Err(e),
+    }
+}
+
 pub fn install(config: &str) -> io::Result<()> {
     let init = supported()?;
     if declarative() {
         return sh(&["systemctl restart quietbox"]);
     }
-    let program = fs::read("/proc/self/exe")?;
-    let [first, second] = DAEMONS;
-    let daemon = match put(first, &program, 0o755) {
-        Ok(()) => first,
-        Err(e) if e.kind() == io::ErrorKind::ReadOnlyFilesystem => put(second, &program, 0o755).map(|_| second)?,
-        Err(e) => return Err(e),
-    };
+    let daemon = if std::env::current_exe()? == Path::new(PACKAGED) { PACKAGED } else { copy_daemon()? };
     let files = init.files(config, daemon)?;
     for (path, content, mode) in files {
         put(&path, content.as_bytes(), mode)?;
