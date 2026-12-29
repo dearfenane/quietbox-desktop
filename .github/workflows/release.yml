@@ -57,6 +57,7 @@ jobs:
   packages:
     needs: [linux, alpine]
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # downloads from Flathub hang now and then
     env:
       VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0' }}
     steps:
