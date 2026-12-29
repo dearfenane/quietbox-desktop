@@ -45,7 +45,6 @@ pub enum Cmd {
     SetAccent(String),
     SetTheme(String),
     // From background tasks. The number tells results of an abandoned task apart.
-    Health(u64, Option<Duration>, bool),
     Benchmarked(Vec<BenchResult>),
     ScanDns(u64, Vec<BenchResult>),
     ScanEvent(u64, Event),
@@ -63,8 +62,6 @@ pub struct Controller {
     link: Link,
     changed: Instant,
     complaint: String,
-    health_id: u64,
-    health_due: Instant,
     was_enabled: bool,
     scan: Option<AbortHandle>,
     scan_id: u64,
@@ -79,7 +76,7 @@ impl Controller {
         Controller {
             config, path, ui, tx, checks: HashMap::new(), blocked: vec![],
             link: Link::Disconnected, changed: Instant::now(), complaint: String::new(),
-            health_id: 0, health_due: Instant::now(), was_enabled: false,
+            was_enabled: false,
             scan: None, scan_id: 0, phase: Phase::Idle, results: vec![],
         }
     }
@@ -111,8 +108,6 @@ impl Controller {
 
     fn save(&mut self) {
         self.changed = Instant::now();
-        self.health_due = self.changed + Duration::from_secs(2);
-        self.health_id += 1;
         self.complaint.clear();
         if let Err(e) = self.config.save(&self.path) {
             self.notice(format!("Ayarlar kaydedilemedi: {}", turkish::error(e)));
@@ -255,10 +250,8 @@ impl Controller {
     /// Compares what the service does with what the configuration asks for.
     fn refresh(&mut self) {
         let state = status::read();
-        let running = matches!(self.link, Link::Connected | Link::Bypassing);
         let link = match &state {
             _ if !self.config.enabled => Link::Disconnected,
-            Some(status::Status::On) if running => self.link,
             Some(status::Status::On) => Link::Connected,
             _ if self.changed.elapsed() < SETTLE => Link::Connecting,
             _ => {
@@ -275,35 +268,7 @@ impl Controller {
         };
         if link != self.link {
             self.set_link(link);
-            if link == Link::Disconnected {
-                self.update(|a| a.set_dns_latency("".into()));
-            }
         }
-        if matches!(link, Link::Connected | Link::Bypassing) && self.health_due <= Instant::now() {
-            self.health_due = Instant::now() + Duration::from_secs(30);
-            self.check_health();
-        }
-    }
-
-    fn check_health(&self) {
-        let (id, tx) = (self.health_id, self.tx.clone());
-        let Ok(server) = self.config.dns_server.parse::<Server>() else { return };
-        let site = self.config.active_profile().and_then(|p| {
-            let sites: Vec<_> = self.config.probe_domains().into_iter().filter(|d| p.matches(d)).collect();
-            sites.iter().find(|d| **d == self.config.health_site).or(sites.first()).or(p.domains.first()).cloned()
-        });
-        tokio::spawn(async move {
-            let _ = server.lookup("example.com").await; // connection setup
-            let t = Instant::now();
-            let latency = server.lookup("example.com").await.ok().map(|_| t.elapsed());
-            let mut open = false;
-            if let Some(site) = site
-                && let Ok(ips) = server.lookup(&site).await
-            {
-                open = blockcheck::probe(&site, &ips, Route::Direct).await == Status::Ok;
-            }
-            let _ = tx.send(Cmd::Health(id, latency, open));
-        });
     }
 
     /// Without plain servers while the bypass is on: those queries would reach our own service.
@@ -431,7 +396,6 @@ impl Controller {
         self.update(move |a| a.set_result_strategy(flags.into()));
         let mut text = match profile {
             Some(p) => {
-                self.config.health_site = opened.first().cloned().unwrap_or_default();
                 let text = format!("Açılan engelli site: {} / {blocked}. \"{}\" profili olarak kaydedildi.", opened.len(), turkish::shown_profile(SCAN_PROFILE));
                 self.config.activate(p);
                 text
@@ -618,11 +582,6 @@ impl Controller {
                 }
                 None => self.notice(format!("'{c}' geçerli bir renk değil. #9BD48A gibi altı haneli bir kod girin.")),
             },
-            Cmd::Health(id, latency, open) if id == self.health_id => {
-                self.set_link(if open { Link::Bypassing } else { Link::Connected });
-                let text = latency.map(ms).unwrap_or_default();
-                self.update(move |a| a.set_dns_latency(text.into()));
-            }
             Cmd::ScanDns(id, r) if id == self.scan_id => {
                 if let Some(best) = dns_resolver::recommend(&r) {
                     self.config.dns_server = best.spec.clone();
@@ -634,7 +593,7 @@ impl Controller {
             }
             Cmd::ScanEvent(id, e) if id == self.scan_id => self.scan_event(e),
             Cmd::ScanDone(id, r) if id == self.scan_id => self.scan_done(*r),
-            Cmd::Health(..) | Cmd::ScanDns(..) | Cmd::ScanEvent(..) | Cmd::ScanDone(..) => {}
+            Cmd::ScanDns(..) | Cmd::ScanEvent(..) | Cmd::ScanDone(..) => {}
         }
     }
 }

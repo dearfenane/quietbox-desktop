@@ -4,7 +4,7 @@ import { Bar, Button, Card, Check, Chevron, CloseButton, Divider, EntryRow, Fiel
 
 export { Theme, Palette }
 
-export enum Link { disconnected, connecting, connected, bypassing }
+export enum Link { disconnected, connecting, connected }
 export enum Phase { idle, dns, sites, strategies, service, done }
 
 export struct ProfileRow { name: string, strategy: string, domains: string, active: bool }
@@ -29,7 +29,6 @@ export global App {
     // 0 means all sites
     in property <int> domain-count;
     in property <string> dns-name;
-    in property <string> dns-latency;
     in property <[ProfileRow]> profiles;
     in property <[DnsRow]> servers;
     // per server
@@ -172,7 +171,7 @@ component ProfileMenu inherits Button {
 }
 
 component Dashboard inherits ScrollView {
-    property <bool> on: App.link == Link.connected || App.link == Link.bypassing;
+    property <bool> on: App.link == Link.connected;
     property <bool> busy: App.link == Link.connecting;
     content-width: self.visible-width;
     content-height: max(self.visible-height, body.preferred-height);
@@ -196,7 +195,7 @@ component Dashboard inherits ScrollView {
                 label: root.on || root.busy ? "Kapat" : "Aç";
                 clicked => { App.toggle(); }
                 // the ring closes when a blocked site has opened
-                Ring { width: 168px; height: 168px; stroke-width: 6px; busy: root.busy; arc: App.link == Link.bypassing ? 359.9deg : root.on ? 270deg : 0deg; }
+                Ring { width: 168px; height: 168px; stroke-width: 6px; busy: root.busy; arc: root.on ? 359.9deg : 0deg; }
                 Rectangle {
                     width: 132px;
                     height: 132px;
@@ -216,13 +215,12 @@ component Dashboard inherits ScrollView {
         VerticalLayout {
             spacing: 4px;
             Title {
-                text: App.link == Link.bypassing ? "Aktif" : App.link == Link.connected ? "Bağlı" : root.busy ? "Bağlanıyor" : "Kapalı";
+                text: App.link == Link.connected ? "Bağlı" : root.busy ? "Bağlanıyor" : "Kapalı";
                 horizontal-alignment: center;
             }
             Muted {
                 horizontal-alignment: center;
-                text: App.link == Link.bypassing ? "Engelli sitelere erişim açık"
-                    : App.link == Link.connected ? "Çalışıyor, ancak test sitesi henüz açılmadı"
+                text: App.link == Link.connected ? "Çalışıyor"
                     : root.busy ? "Arka plan servisi bekleniyor" : "Açmak için düğmeye basın";
             }
         }
@@ -237,7 +235,7 @@ component Dashboard inherits ScrollView {
                 }
             }
             if App.strategy != "": InfoRow { name: "Mod"; value: App.mode; }
-            InfoRow { name: "DNS sunucusu"; value: App.dns-name + (App.dns-latency == "" ? "" : " · " + App.dns-latency); }
+            InfoRow { name: "DNS sunucusu"; value: App.dns-name; }
             if App.strategy != "": InfoRow { name: "Kapsanan alan adları"; value: App.domain-count == 0 ? "Tüm siteler" : App.domain-count; }
             if App.strategy != "": Divider { }
             if App.strategy != "": TechnicalDetails { flags: App.strategy; }
