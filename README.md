@@ -1,5 +1,7 @@
 # quietbox-desktop
 
+English · [Türkçe](README.tr.md) · [Русский](README.ru.md)
+
 The Linux and Windows desktop app for quietbox, which gets past DPI-based site blocking. It
 tests which method works on your connection, then a background service applies it
 to outgoing HTTP/HTTPS, QUIC and Discord voice connections and sends DNS through the server you picked.
