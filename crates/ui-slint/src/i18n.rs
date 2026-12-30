@@ -169,6 +169,7 @@ mod tests {
     fn slint_text_is_translated() {
         let ui = concat!(include_str!("../ui/app.slint"), include_str!("../ui/widgets.slint"));
         for po in [include_str!("../lang/en/LC_MESSAGES/ui-slint.po"), include_str!("../lang/ru/LC_MESSAGES/ui-slint.po")] {
+            let po = po.replace("\r\n", "\n"); // git checks out CRLF on Windows
             for call in ui.split("@tr(").skip(1) {
                 let mut quoted = call.split('"').skip(1).step_by(2);
                 let first = quoted.next().unwrap();
