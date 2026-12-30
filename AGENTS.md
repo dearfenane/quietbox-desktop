@@ -9,7 +9,7 @@
 
 - Commits: use Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`, `style:`, `test:`) with an imperative, lowercase subject, e.g. `feat: add category-based blockcheck probes`.
 - `blockcheck` domains are only test probes. When Setup saves the `Automatic` profile, its domain list stays **empty**, which means all sites.
-- The UI is Turkish only. Its own text is written in place; category names and errors from other crates are translated in `crates/ui-slint/src/turkish.rs`. Keep `quietbox-core` language-neutral.
+- The UI is in Turkish, English and Russian and follows the system language, with English for any other. In `.slint` files write `@tr("Turkish")` and add it to both files in `crates/ui-slint/lang`; in Rust use `tr!("Turkish", "English", "Russian")`. Category names and errors from other crates are translated in `crates/ui-slint/src/i18n.rs`. Keep `quietbox-core` language-neutral.
 - Leave `DNS`, `DoH`, `DoT` and the CLI flags in "Teknik detaylar" untranslated.
 
 ## Slint UI (`crates/ui-slint/ui`)
@@ -19,7 +19,7 @@
 - Left navigation: keep a vertical gap between items so that a hovered one never touches the active one.
 - Narrow windows must not shorten `Otomatik` needlessly: badges go on a second row.
 - No raw CLI flags in the Setup progress text or anywhere outside "Teknik detaylar" and the profile editor.
-- Check every UI change in headless renders at both `1000×680` and `400×700`, including scrolled to the bottom.
+- Check every UI change in headless renders at both `1000×680` and `400×700`, also in Russian, which is the longest, including scrolled to the bottom.
 
 # Gotchas
 

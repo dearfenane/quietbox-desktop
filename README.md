@@ -4,7 +4,7 @@ The Linux and Windows desktop app for quietbox, which gets past DPI-based site b
 tests which method works on your connection, then a background service applies it
 to outgoing HTTP/HTTPS, QUIC and Discord voice connections and sends DNS through the server you picked.
 
-The UI is in Turkish only.
+The UI is in Turkish, English and Russian. It follows the system language, with English for any other.
 
 ## What goes where
 

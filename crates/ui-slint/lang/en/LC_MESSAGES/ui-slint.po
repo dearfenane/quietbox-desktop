@@ -1,0 +1,261 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgctxt "notice"
+msgid "Kapat"
+msgstr "Close"
+
+msgid "Teknik detaylar"
+msgstr "Technical details"
+
+msgid "Strateji bayrakları: {}"
+msgstr "Strategy flags: {}"
+
+msgid "Değiştir"
+msgstr "Change"
+
+msgid "Kapat"
+msgstr "Turn off"
+
+msgid "Aç"
+msgstr "Turn on"
+
+msgid "Bağlı"
+msgstr "Connected"
+
+msgid "Bağlanıyor"
+msgstr "Connecting"
+
+msgid "Kapalı"
+msgstr "Off"
+
+msgid "Çalışıyor"
+msgstr "Running"
+
+msgid "Arka plan servisi bekleniyor"
+msgstr "Waiting for the background service"
+
+msgid "Açmak için düğmeye basın"
+msgstr "Press the button to turn it on"
+
+msgid "Etkin profil"
+msgstr "Active profile"
+
+msgid "Yok"
+msgstr "None"
+
+msgid "Kurulumu başlat"
+msgstr "Start setup"
+
+msgid "Mod"
+msgstr "Mode"
+
+msgid "DNS sunucusu"
+msgstr "DNS server"
+
+msgid "Kapsanan alan adları"
+msgstr "Covered domains"
+
+msgid "Tüm siteler"
+msgstr "All sites"
+
+msgid "Arka plan servisi kurulu değil"
+msgstr "The background service is not installed"
+
+msgid "Arka plan servisi çalışıyor. Bu pencereyi kapatabilirsiniz."
+msgstr "The background service is running. You can close this window."
+
+msgid "Arka plan servisi kurulu"
+msgstr "The background service is installed"
+
+msgid ", tamamlandı"
+msgstr ", done"
+
+msgid ", sürüyor"
+msgstr ", in progress"
+
+msgid ", bekliyor"
+msgstr ", waiting"
+
+msgid "{}, açık: {} / {}"
+msgstr "{}, on: {} / {}"
+
+msgid "Eklediğiniz siteler burada görünür."
+msgstr "Sites you add appear here."
+
+msgid "Kaldır: {}"
+msgstr "Remove: {}"
+
+msgid "Kurulum"
+msgstr "Setup"
+
+msgid "quietbox'a hoş geldiniz"
+msgstr "Welcome to quietbox"
+
+msgid "Bağlantınızda nelerin engellendiğini ve bunların nasıl açılacağını bulur. Test ve arka plan servisinin kurulumu için yönetici iznini bir kez sorar."
+msgstr "Finds out what is blocked on your connection and how to unblock it. Asks for administrator permission once, for the test and to install the background service."
+
+msgid "DNS sunucularını karşılaştır"
+msgstr "Compare DNS servers"
+
+msgid "Siteleri kontrol et"
+msgstr "Check the sites"
+
+msgid "Strateji bul"
+msgstr "Find a strategy"
+
+msgid "Arka plan servisini kur"
+msgstr "Install the background service"
+
+msgid "quietbox'ı aç"
+msgstr "Open quietbox"
+
+msgid "Tekrar çalıştır"
+msgstr "Run again"
+
+msgid "Başlat"
+msgstr "Start"
+
+msgid "Vazgeç"
+msgstr "Cancel"
+
+msgid "Geri"
+msgstr "Back"
+
+msgid "quietbox aktif"
+msgstr "quietbox is on"
+
+msgid "Test edilecek siteler"
+msgstr "Sites to test"
+
+msgid "Eklenecek site"
+msgstr "Site to add"
+
+msgid "ornek.com"
+msgstr "example.com"
+
+msgid "En iyi"
+msgstr "Best"
+
+msgid "Müdahale"
+msgstr "Tampered"
+
+msgid "Yanıt yok"
+msgstr "No answer"
+
+msgid "quietbox açıkken tüm bilgisayar bu sunucuyu kullanır. Şifreli DNS'e (DoH, DoT) yolda müdahale edilemez, düz DNS'e ise sıkça edilir."
+msgstr "While quietbox is on, the whole computer uses this server. Encrypted DNS (DoH, DoT) cannot be tampered with on the way; plain DNS often is."
+
+msgid "Ölçülüyor…"
+msgstr "Measuring…"
+
+msgid "Hız testi yap"
+msgstr "Run speed test"
+
+msgid "Özel sunucu"
+msgstr "Custom server"
+
+msgid "Adres"
+msgstr "Address"
+
+msgid "https://…, tls://… veya IP"
+msgstr "https://…, tls://… or IP"
+
+msgid "Etkin"
+msgstr "Active"
+
+msgid "{} alan adı"
+msgstr "Domains: {}"
+
+msgid "Yeni profil"
+msgstr "New profile"
+
+msgid "Profil adı"
+msgstr "Profile name"
+
+msgid "Strateji bayrakları"
+msgstr "Strategy flags"
+
+msgid "Alan adları"
+msgstr "Domains"
+
+msgid "Alan adı eklemezseniz profil tüm sitelerde geçerli olur."
+msgstr "Without any domains, the profile applies to all sites."
+
+msgid "Eklenecek alan adı"
+msgstr "Domain to add"
+
+msgid "Kaydet"
+msgstr "Save"
+
+msgid "Kullan"
+msgstr "Use"
+
+msgid "Sil"
+msgstr "Delete"
+
+msgid "Stratejiler"
+msgstr "Strategies"
+
+msgid "Bir profil, stratejisini tüm sitelere veya yalnızca eklediğiniz alan adlarına ve alt alan adlarına uygular."
+msgstr "A profile applies its strategy to all sites, or only to the domains you add and their subdomains."
+
+msgid "Ayarlar"
+msgstr "Settings"
+
+msgid "Değişiklikler hemen kaydedilir."
+msgstr "Changes are saved immediately."
+
+msgid "Görünüm"
+msgstr "Appearance"
+
+msgid "Tema"
+msgstr "Theme"
+
+msgid "Sistem"
+msgstr "System"
+
+msgid "Koyu"
+msgstr "Dark"
+
+msgid "Açık"
+msgstr "Light"
+
+msgid "Vurgu rengi"
+msgstr "Accent colour"
+
+msgid "Özel renk"
+msgstr "Custom colour"
+
+msgid "Uygula"
+msgstr "Apply"
+
+msgid "Arka plan servisi"
+msgstr "Background service"
+
+msgid "Bağlantıyı yeniden test eder, DNS sunucusunu ve stratejiyi seçer."
+msgstr "Tests the connection again and picks the DNS server and the strategy."
+
+msgid "Servisi kaldır"
+msgstr "Remove the service"
+
+msgid "Servis bilgisayarla birlikte başlar ve tüm uygulamalarda çalışır. Kaldırırsanız normal DNS'inize dönülür."
+msgstr "The service starts with the computer and works for all apps. Removing it brings back your normal DNS."
+
+msgid "Kaldır"
+msgstr "Remove"
+
+msgid "Ağ"
+msgstr "Network"
+
+msgid "Paket altyapısı"
+msgstr "Packet backend"
+
+msgid "Ana Sayfa"
+msgstr "Home"
+
+msgid "Ekle"
+msgstr "Add"

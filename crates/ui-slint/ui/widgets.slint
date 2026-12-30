@@ -207,7 +207,7 @@ export component InputChip inherits Rectangle {
         padding-left: 12px;
         spacing: 4px;
         Text { text: root.text; color: Theme.p.on-surface-variant; font-size: 12px; font-weight: 500; vertical-alignment: center; overflow: elide; }
-        CloseButton { border-radius: 8px; label: "Kaldır: " + root.text; clicked => { root.removed(); } }
+        CloseButton { border-radius: 8px; label: @tr("Kaldır: {}", root.text); clicked => { root.removed(); } }
     }
 }
 
@@ -282,7 +282,7 @@ export component Field inherits Rectangle {
 export component EntryRow inherits HorizontalLayout {
     in property <string> label;
     in property <string> placeholder;
-    in property <string> action: "Ekle";
+    in property <string> action: @tr("Ekle");
     in property <color> surface: Theme.p.surface-container;
     in-out property <string> text <=> field.text;
     callback entered(string);

@@ -1,6 +1,6 @@
 //! Owns the configuration, which the background service follows. The UI sends commands and gets
 //! properties back.
-use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Phase, ProfileRow, SiteRow, Theme, palette, turkish::{self, SCAN_PROFILE}};
+use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Phase, ProfileRow, SiteRow, Theme, palette, i18n::{self, SCAN_PROFILE, tr}};
 use blockcheck::{Event, Report, Route, Runner, Status, Summary};
 use core_engine::{config::{CUSTOM, Config, Profile, clean_domain}, sites, strategy::{Kind, Split, Strategy, UdpMode}};
 use dns_resolver::{BenchResult, Protocol, Server};
@@ -110,7 +110,7 @@ impl Controller {
         self.changed = Instant::now();
         self.complaint.clear();
         if let Err(e) = self.config.save(&self.path) {
-            self.notice(format!("Ayarlar kaydedilemedi: {}", turkish::error(e)));
+            self.notice(tr!("Ayarlar kaydedilemedi: {}", "Could not save the settings: {}", "Не удалось сохранить настройки: {}", i18n::error(e)));
         }
         self.show();
     }
@@ -126,14 +126,14 @@ impl Controller {
             t.set_mode(theme.into());
         });
         let profiles: Vec<ProfileRow> = c.profiles.iter().map(|p| ProfileRow {
-            name: turkish::shown_profile(&p.name).into(),
+            name: i18n::shown_profile(&p.name).into(),
             strategy: p.strategy.to_string().into(),
             domains: p.domains.join(" ").into(),
             active: p.name == c.active,
         }).collect();
         let (servers, options): (Vec<_>, Vec<_>) = self.dns_rows().into_iter().unzip();
         self.show_sites();
-        let active = SharedString::from(turkish::shown_profile(&c.active));
+        let active = SharedString::from(i18n::shown_profile(&c.active));
         let (strategy, mode, count) = c.active_profile()
             .map(|p| (p.strategy.to_string(), mode(p), p.domains.len() as i32))
             .unwrap_or_default();
@@ -157,7 +157,7 @@ impl Controller {
 
     fn show_sites(&self) {
         let categories: Vec<CategoryRow> = self.config.categories.iter().map(|c| CategoryRow {
-            name: turkish::category(&c.name).into(),
+            name: i18n::category(&c.name).into(),
             enabled: c.enabled,
             active: c.active().count() as i32,
             total: c.probes.len() as i32,
@@ -215,9 +215,9 @@ impl Controller {
             let rank = rank(&shown);
             let detail: Vec<_> = options.iter().filter(|o| o.failed || !o.latency.is_empty()).map(|o| {
                 if o.poisoned {
-                    format!("{}: müdahale var", o.protocol)
+                    tr!("{}: müdahale var", "{}: tampered", "{}: подмена", o.protocol)
                 } else if o.failed {
-                    format!("{}: yanıt yok", o.protocol)
+                    tr!("{}: yanıt yok", "{}: no answer", "{}: нет ответа", o.protocol)
                 } else {
                     format!("{} {}", o.protocol, o.latency)
                 }
@@ -256,8 +256,12 @@ impl Controller {
             _ if self.changed.elapsed() < SETTLE => Link::Connecting,
             _ => {
                 let text = match state {
-                    Some(status::Status::Error(e)) => format!("Arka plan servisinde sorun var: {}", turkish::error(e)),
-                    _ => "Arka plan servisi çalışmıyor. Ayarlar'dan kurulumu yeniden başlatın.".into(),
+                    Some(status::Status::Error(e)) => tr!("Arka plan servisinde sorun var: {}", "The background service has a problem: {}", "Проблема с фоновой службой: {}", i18n::error(e)),
+                    _ => tr!(
+                        "Arka plan servisi çalışmıyor. Ayarlar'dan kurulumu yeniden başlatın.",
+                        "The background service is not running. Start the setup again from Settings.",
+                        "Фоновая служба не работает. Запустите настройку заново в разделе «Настройки».",
+                    ),
                 };
                 if self.scan.is_none() && text != self.complaint {
                     self.notice(&text);
@@ -288,7 +292,7 @@ impl Controller {
         }
         let sites = self.config.probe_domains();
         if sites.is_empty() {
-            return self.notice("Önce en az bir site açın.");
+            return self.notice(tr!("Önce en az bir site açın.", "Turn on at least one site first.", "Сначала включите хотя бы один сайт."));
         }
         // The first check must see the network without a bypass, and only one can use the packet queue.
         self.was_enabled = self.config.enabled;
@@ -296,7 +300,7 @@ impl Controller {
         self.save();
         self.scan_id += 1;
         self.blocked.clear();
-        self.checks = sites.iter().map(|d| (d.clone(), ("Bekliyor".into(), 0))).collect();
+        self.checks = sites.iter().map(|d| (d.clone(), (tr!("Bekliyor", "Waiting", "Ожидает"), 0))).collect();
         self.show();
         self.set_phase(Phase::Dns);
         let (id, tx, path, servers, udp_ttl) = (self.scan_id, self.tx.clone(), self.path.clone(), self.servers(), self.config.udp_ttl);
@@ -307,12 +311,12 @@ impl Controller {
                         tokio::time::sleep(Duration::from_millis(200)).await;
                     }
                 };
-                tokio::time::timeout(Duration::from_secs(10), stopped).await.map_err(|_| io::Error::other("çalışan servis durmuyor"))?;
+                tokio::time::timeout(Duration::from_secs(10), stopped).await.map_err(|_| io::Error::other("the running service did not stop in time"))?;
                 let mut runner = PacketRunner(Helper::start(&path).await?);
                 let results = dns_resolver::benchmark(servers, &sites).await;
                 let best = dns_resolver::recommend(&results).map(|r| r.spec.clone());
                 let _ = tx.send(Cmd::ScanDns(id, results));
-                let best = best.ok_or_else(|| io::Error::other("hiçbir DNS sunucusundan düzgün yanıt alınamadı; internet bağlantınızı kontrol edin"))?;
+                let best = best.ok_or_else(|| io::Error::other("no usable DNS server answered"))?;
                 let server = Arc::new(best.parse().map_err(io::Error::other)?);
                 let events = tx.clone();
                 let udp = blockcheck::find_udp_ttl(udp_ttl, sites::udp_checks(&sites)).await;
@@ -352,7 +356,7 @@ impl Controller {
                 self.checking(self.blocked.clone());
                 self.update(move |a| {
                     a.set_progress(index as f32 / total as f32);
-                    a.set_trying(format!("Strateji deneniyor: {} / {total}", index + 1).into());
+                    a.set_trying(tr!("Strateji deneniyor: {} / {total}", "Trying strategy: {} / {total}", "Проверка стратегии: {} / {total}", index + 1).into());
                 });
             }
         }
@@ -360,18 +364,18 @@ impl Controller {
 
     fn set_site(&mut self, domain: &str, status: Status) {
         let (text, state) = match status {
-            Status::Ok => ("Erişilebilir", 1),
-            _ if status.is_dpi() => ("Engelli", 2),
+            Status::Ok => (tr!("Erişilebilir", "Reachable", "Доступен"), 1),
+            _ if status.is_dpi() => (tr!("Engelli", "Blocked", "Заблокирован"), 2),
             // a strategy cannot fix these, so say what it is
-            Status::DnsFailed => ("DNS yanıtı yok", 3),
-            _ => ("IP engelli", 3),
+            Status::DnsFailed => (tr!("DNS yanıtı yok", "No DNS answer", "Нет ответа DNS"), 3),
+            _ => (tr!("IP engelli", "IP blocked", "Блокировка по IP"), 3),
         };
-        self.checks.insert(domain.into(), (text.into(), state));
+        self.checks.insert(domain.into(), (text, state));
         self.show_sites();
     }
 
     fn checking(&mut self, domains: Vec<String>) {
-        self.checks.extend(domains.into_iter().map(|d| (d, ("Kontrol ediliyor".into(), 0))));
+        self.checks.extend(domains.into_iter().map(|d| (d, (tr!("Kontrol ediliyor", "Checking", "Проверка"), 0))));
         self.show_sites();
     }
 
@@ -380,7 +384,7 @@ impl Controller {
             Ok(r) => r,
             Err(e) => {
                 self.abandon_scan();
-                return self.notice(format!("Kurulum durdu: {}", turkish::error(e)));
+                return self.notice(tr!("Kurulum durdu: {}", "Setup stopped: {}", "Настройка остановлена: {}", i18n::error(e)));
             }
         };
         self.end_scan(Phase::Service);
@@ -396,22 +400,49 @@ impl Controller {
         self.update(move |a| a.set_result_strategy(flags.into()));
         let mut text = match profile {
             Some(p) => {
-                let text = format!("Açılan engelli site: {} / {blocked}. \"{}\" profili olarak kaydedildi.", opened.len(), turkish::shown_profile(SCAN_PROFILE));
+                let text = tr!(
+                    "Açılan engelli site: {} / {blocked}. \"{}\" profili olarak kaydedildi.",
+                    "Blocked sites opened: {} / {blocked}. Saved as the profile \"{}\".",
+                    "Открыто заблокированных сайтов: {} / {blocked}. Сохранено как профиль «{}».",
+                    opened.len(), i18n::shown_profile(SCAN_PROFILE),
+                );
                 self.config.activate(p);
                 text
             }
-            None if blocked == 0 => "Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.".into(),
-            None => format!("{blocked} engelli sitenin hiçbiri açılamadı. Yalnızca DNS değiştirildi."),
+            None if blocked == 0 => tr!(
+                "Paket incelemesiyle engellenen site yok, bu yüzden yalnızca DNS değiştirildi.",
+                "No site is blocked by packet inspection, so only the DNS was changed.",
+                "Нет сайтов, заблокированных анализом пакетов, поэтому изменён только DNS.",
+            ),
+            None => tr!(
+                "{blocked} engelli sitenin hiçbiri açılamadı. Yalnızca DNS değiştirildi.",
+                "Blocked sites opened: 0 / {blocked}. Only the DNS was changed.",
+                "Открыто заблокированных сайтов: 0 / {blocked}. Изменён только DNS.",
+            ),
         };
         if unfixable > 0 {
-            text += &format!("\n{unfixable} siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.");
+            text += &tr!(
+                "\n{unfixable} siteye DNS veya IP engeli yüzünden ulaşılamadı. Stratejiler bunu çözemez.",
+                "\nSites unreachable because of a DNS or IP block: {unfixable}. Strategies cannot fix this.",
+                "\nСайты, недоступные из-за блокировки DNS или IP: {unfixable}. Стратегии здесь не помогут.",
+            );
         }
         if !ip_blocked.is_empty() {
             self.config.disable_probes(&ip_blocked);
-            text += &format!("\nIP engeli olan siteler kapatıldı, bir sonraki kurulumda denenmeyecek: {}", ip_blocked.join(", "));
+            text += &tr!(
+                "\nIP engeli olan siteler kapatıldı, bir sonraki kurulumda denenmeyecek: {}",
+                "\nSites blocked by IP were turned off and will not be tested in the next setup: {}",
+                "\nСайты, заблокированные по IP, отключены и не будут проверяться при следующей настройке: {}",
+                ip_blocked.join(", "),
+            );
         }
         if !udp_blocked.is_empty() {
-            text += &format!("\n{} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.", udp_blocked.join(", "));
+            text += &tr!(
+                "\n{} için UDP sunucularına ulaşılamadı. Siteler açılsa bile oyunlar ve sesli sohbet çalışmayabilir.",
+                "\nCould not reach the UDP servers of {}. Games and voice chat may not work even if the sites open.",
+                "\nUDP-серверы недоступны: {}. Игры и голосовой чат могут не работать, даже если сайты открываются.",
+                udp_blocked.join(", "),
+            );
         }
         self.config.enabled = true;
         self.save();
@@ -422,21 +453,21 @@ impl Controller {
     }
 
     fn save_profile(&mut self, i: Option<usize>, name: String, strategy: String, domains: String) -> Result<(), String> {
-        let name = turkish::stored_profile(name.trim()).to_string();
+        let name = i18n::stored_profile(name.trim()).to_string();
         if name.is_empty() {
-            return Err("Profile bir ad verin.".into());
+            return Err(tr!("Profile bir ad verin.", "Give the profile a name.", "Укажите имя профиля."));
         }
-        let strategy: Strategy = strategy.trim().parse().map_err(|e: String| format!("Strateji: {}", turkish::error(e)))?;
+        let strategy: Strategy = strategy.trim().parse().map_err(|e: String| tr!("Strateji: {}", "Strategy: {}", "Стратегия: {}", i18n::error(e)))?;
         if !matches!(strategy.kind, Kind::Packet(_)) {
-            return Err("Strateji: --dpi-desync seçeneklerini kullanın.".into());
+            return Err(tr!("Strateji: --dpi-desync seçeneklerini kullanın.", "Strategy: use the --dpi-desync options.", "Стратегия: используйте параметры --dpi-desync."));
         }
         let domains = domains
             .split([' ', ',', '\n'])
             .filter(|d| !d.is_empty())
-            .map(|d| clean_domain(d).ok_or(format!("'{d}' geçerli bir alan adı değil.")))
+            .map(|d| clean_domain(d).ok_or_else(|| tr!("'{d}' geçerli bir alan adı değil.", "'{d}' is not a valid domain.", "'{d}' — недопустимый домен.")))
             .collect::<Result<_, _>>()?;
         if self.config.profiles.iter().enumerate().any(|(j, p)| p.name == name && Some(j) != i) {
-            return Err(format!("\"{}\" adlı bir profil zaten var.", turkish::shown_profile(&name)));
+            return Err(tr!("\"{}\" adlı bir profil zaten var.", "There is already a profile named \"{}\".", "Профиль «{}» уже существует.", i18n::shown_profile(&name)));
         }
         let new = Profile { name, strategy, domains };
         match i.and_then(|i| self.config.profiles.get_mut(i)) {
@@ -471,7 +502,7 @@ impl Controller {
                 let tx = self.tx.clone();
                 tokio::spawn(async move { let _ = tx.send(Cmd::Uninstalled(helper::uninstall().await)); });
             }
-            Cmd::Uninstalled(Err(e)) => self.notice(format!("Servis kaldırılamadı: {}", turkish::error(e))),
+            Cmd::Uninstalled(Err(e)) => self.notice(tr!("Servis kaldırılamadı: {}", "Could not remove the service: {}", "Не удалось удалить службу: {}", i18n::error(e))),
             Cmd::Uninstalled(Ok(())) => {
                 self.config.enabled = false;
                 self.save();
@@ -491,7 +522,7 @@ impl Controller {
             }
             Cmd::Installed(Err(e)) => {
                 self.abandon_scan();
-                self.notice(format!("Servis kurulamadı: {}", turkish::error(e)));
+                self.notice(tr!("Servis kurulamadı: {}", "Could not install the service: {}", "Не удалось установить службу: {}", i18n::error(e)));
             }
             Cmd::Dismiss => self.notice(""),
             Cmd::SelectProfile(i) => {
@@ -502,7 +533,7 @@ impl Controller {
             }
             Cmd::SaveProfile(i, name, strategy, domains) => match self.save_profile(i, name, strategy, domains) {
                 Ok(()) => {
-                    self.notice("Profil kaydedildi.");
+                    self.notice(tr!("Profil kaydedildi.", "Profile saved.", "Профиль сохранён."));
                     self.save();
                 }
                 Err(e) => self.notice(e),
@@ -534,12 +565,12 @@ impl Controller {
                 self.save();
             }
             Cmd::AddDns(spec) => match spec.parse::<Server>() {
-                Ok(s) if self.dns_specs().iter().any(|x| x == s.spec()) => self.notice("Bu sunucu zaten listede."),
+                Ok(s) if self.dns_specs().iter().any(|x| x == s.spec()) => self.notice(tr!("Bu sunucu zaten listede.", "This server is already in the list.", "Этот сервер уже есть в списке.")),
                 Ok(s) => {
                     self.config.dns_custom.push(s.spec().into());
                     self.save();
                 }
-                Err(e) => self.notice(turkish::error(e)),
+                Err(e) => self.notice(i18n::error(e)),
             },
             Cmd::RemoveDns(spec) => {
                 self.config.dns_custom.retain(|s| *s != spec);
@@ -555,8 +586,8 @@ impl Controller {
             }
             Cmd::AddSite(s) => match clean_domain(&s) {
                 Some(d) if self.config.add_probe(d.clone()) => self.save(),
-                Some(d) => self.notice(format!("{d} zaten listede.")),
-                None => self.notice(format!("'{s}' geçerli bir alan adı değil.")),
+                Some(d) => self.notice(tr!("{d} zaten listede.", "{d} is already in the list.", "{d} уже есть в списке.")),
+                None => self.notice(tr!("'{s}' geçerli bir alan adı değil.", "'{s}' is not a valid domain.", "'{s}' — недопустимый домен.")),
             },
             Cmd::RemoveSite(d) => {
                 self.config.remove_probe(&d);
@@ -580,7 +611,11 @@ impl Controller {
                     self.config.accent = palette::to_hex(c);
                     self.save();
                 }
-                None => self.notice(format!("'{c}' geçerli bir renk değil. #9BD48A gibi altı haneli bir kod girin.")),
+                None => self.notice(tr!(
+                    "'{c}' geçerli bir renk değil. #9BD48A gibi altı haneli bir kod girin.",
+                    "'{c}' is not a valid colour. Enter a six-digit code such as #9BD48A.",
+                    "'{c}' — недопустимый цвет. Введите шестизначный код, например #9BD48A.",
+                )),
             },
             Cmd::ScanDns(id, r) if id == self.scan_id => {
                 if let Some(best) = dns_resolver::recommend(&r) {
@@ -615,11 +650,11 @@ fn changed<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>) -> Opti
     None
 }
 
-fn protocol(p: Protocol) -> &'static str {
+fn protocol(p: Protocol) -> String {
     match p {
-        Protocol::DoH => "DoH",
-        Protocol::DoT => "DoT",
-        Protocol::Plain => "Düz DNS",
+        Protocol::DoH => "DoH".into(),
+        Protocol::DoT => "DoT".into(),
+        Protocol::Plain => tr!("Düz DNS", "DNS", "DNS"),
     }
 }
 
@@ -640,7 +675,8 @@ fn mode(p: &Profile) -> String {
         Kind::Packet(s) => s.fake.then_some("Fake").into_iter().chain(s.split.map(split)).chain(s.udp.map(udp)).collect::<Vec<_>>().join(" + "),
         Kind::Stream(_) => "Stream split".into(),
     };
-    format!("{} · {kind}", if p.name == SCAN_PROFILE { "Otomatik" } else { "Özel" })
+    let origin = if p.name == SCAN_PROFILE { i18n::shown_profile(&p.name).into() } else { tr!("Özel", "Custom", "Свой") };
+    format!("{origin} · {kind}")
 }
 
 /// Adds the domains in `text`. What is not a domain stays as typed, for saving to complain about.

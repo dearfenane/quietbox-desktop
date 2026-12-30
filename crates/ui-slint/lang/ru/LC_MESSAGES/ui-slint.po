@@ -1,0 +1,261 @@
+msgid ""
+msgstr ""
+"Language: ru\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgctxt "notice"
+msgid "Kapat"
+msgstr "Закрыть"
+
+msgid "Teknik detaylar"
+msgstr "Технические подробности"
+
+msgid "Strateji bayrakları: {}"
+msgstr "Флаги стратегии: {}"
+
+msgid "Değiştir"
+msgstr "Изменить"
+
+msgid "Kapat"
+msgstr "Выключить"
+
+msgid "Aç"
+msgstr "Включить"
+
+msgid "Bağlı"
+msgstr "Подключено"
+
+msgid "Bağlanıyor"
+msgstr "Подключение"
+
+msgid "Kapalı"
+msgstr "Выключено"
+
+msgid "Çalışıyor"
+msgstr "Работает"
+
+msgid "Arka plan servisi bekleniyor"
+msgstr "Ожидание фоновой службы"
+
+msgid "Açmak için düğmeye basın"
+msgstr "Нажмите кнопку, чтобы включить"
+
+msgid "Etkin profil"
+msgstr "Активный профиль"
+
+msgid "Yok"
+msgstr "Нет"
+
+msgid "Kurulumu başlat"
+msgstr "Начать настройку"
+
+msgid "Mod"
+msgstr "Режим"
+
+msgid "DNS sunucusu"
+msgstr "DNS-сервер"
+
+msgid "Kapsanan alan adları"
+msgstr "Охват доменов"
+
+msgid "Tüm siteler"
+msgstr "Все сайты"
+
+msgid "Arka plan servisi kurulu değil"
+msgstr "Фоновая служба не установлена"
+
+msgid "Arka plan servisi çalışıyor. Bu pencereyi kapatabilirsiniz."
+msgstr "Фоновая служба работает. Это окно можно закрыть."
+
+msgid "Arka plan servisi kurulu"
+msgstr "Фоновая служба установлена"
+
+msgid ", tamamlandı"
+msgstr ", готово"
+
+msgid ", sürüyor"
+msgstr ", выполняется"
+
+msgid ", bekliyor"
+msgstr ", ожидает"
+
+msgid "{}, açık: {} / {}"
+msgstr "{}, включено: {} / {}"
+
+msgid "Eklediğiniz siteler burada görünür."
+msgstr "Здесь появятся добавленные вами сайты."
+
+msgid "Kaldır: {}"
+msgstr "Удалить: {}"
+
+msgid "Kurulum"
+msgstr "Настройка"
+
+msgid "quietbox'a hoş geldiniz"
+msgstr "Добро пожаловать в quietbox"
+
+msgid "Bağlantınızda nelerin engellendiğini ve bunların nasıl açılacağını bulur. Test ve arka plan servisinin kurulumu için yönetici iznini bir kez sorar."
+msgstr "Определяет, что заблокировано на вашем подключении и как это открыть. Один раз запросит права администратора — для проверки и установки фоновой службы."
+
+msgid "DNS sunucularını karşılaştır"
+msgstr "Сравнить DNS-серверы"
+
+msgid "Siteleri kontrol et"
+msgstr "Проверить сайты"
+
+msgid "Strateji bul"
+msgstr "Найти стратегию"
+
+msgid "Arka plan servisini kur"
+msgstr "Установить фоновую службу"
+
+msgid "quietbox'ı aç"
+msgstr "Открыть quietbox"
+
+msgid "Tekrar çalıştır"
+msgstr "Повторить"
+
+msgid "Başlat"
+msgstr "Начать"
+
+msgid "Vazgeç"
+msgstr "Отмена"
+
+msgid "Geri"
+msgstr "Назад"
+
+msgid "quietbox aktif"
+msgstr "quietbox включён"
+
+msgid "Test edilecek siteler"
+msgstr "Сайты для проверки"
+
+msgid "Eklenecek site"
+msgstr "Добавить сайт"
+
+msgid "ornek.com"
+msgstr "example.com"
+
+msgid "En iyi"
+msgstr "Лучший"
+
+msgid "Müdahale"
+msgstr "Подмена"
+
+msgid "Yanıt yok"
+msgstr "Сбой"
+
+msgid "quietbox açıkken tüm bilgisayar bu sunucuyu kullanır. Şifreli DNS'e (DoH, DoT) yolda müdahale edilemez, düz DNS'e ise sıkça edilir."
+msgstr "Пока quietbox включён, этот сервер использует весь компьютер. Шифрованный DNS (DoH, DoT) нельзя подменить по пути, а обычный DNS подменяют часто."
+
+msgid "Ölçülüyor…"
+msgstr "Измерение…"
+
+msgid "Hız testi yap"
+msgstr "Проверить скорость"
+
+msgid "Özel sunucu"
+msgstr "Свой сервер"
+
+msgid "Adres"
+msgstr "Адрес"
+
+msgid "https://…, tls://… veya IP"
+msgstr "https://…, tls://… или IP"
+
+msgid "Etkin"
+msgstr "Активен"
+
+msgid "{} alan adı"
+msgstr "Домены: {}"
+
+msgid "Yeni profil"
+msgstr "Новый профиль"
+
+msgid "Profil adı"
+msgstr "Имя профиля"
+
+msgid "Strateji bayrakları"
+msgstr "Флаги стратегии"
+
+msgid "Alan adları"
+msgstr "Домены"
+
+msgid "Alan adı eklemezseniz profil tüm sitelerde geçerli olur."
+msgstr "Если не добавить домены, профиль действует для всех сайтов."
+
+msgid "Eklenecek alan adı"
+msgstr "Добавить домен"
+
+msgid "Kaydet"
+msgstr "Сохранить"
+
+msgid "Kullan"
+msgstr "Выбрать"
+
+msgid "Sil"
+msgstr "Удалить"
+
+msgid "Stratejiler"
+msgstr "Стратегии"
+
+msgid "Bir profil, stratejisini tüm sitelere veya yalnızca eklediğiniz alan adlarına ve alt alan adlarına uygular."
+msgstr "Профиль применяет свою стратегию ко всем сайтам или только к добавленным доменам и их поддоменам."
+
+msgid "Ayarlar"
+msgstr "Настройки"
+
+msgid "Değişiklikler hemen kaydedilir."
+msgstr "Изменения сохраняются сразу."
+
+msgid "Görünüm"
+msgstr "Внешний вид"
+
+msgid "Tema"
+msgstr "Тема"
+
+msgid "Sistem"
+msgstr "Система"
+
+msgid "Koyu"
+msgstr "Тёмная"
+
+msgid "Açık"
+msgstr "Светлая"
+
+msgid "Vurgu rengi"
+msgstr "Цвет акцента"
+
+msgid "Özel renk"
+msgstr "Свой цвет"
+
+msgid "Uygula"
+msgstr "Применить"
+
+msgid "Arka plan servisi"
+msgstr "Фоновая служба"
+
+msgid "Bağlantıyı yeniden test eder, DNS sunucusunu ve stratejiyi seçer."
+msgstr "Заново проверяет подключение и выбирает DNS-сервер и стратегию."
+
+msgid "Servisi kaldır"
+msgstr "Удалить службу"
+
+msgid "Servis bilgisayarla birlikte başlar ve tüm uygulamalarda çalışır. Kaldırırsanız normal DNS'inize dönülür."
+msgstr "Служба запускается вместе с компьютером и работает для всех приложений. После удаления вернётся ваш обычный DNS."
+
+msgid "Kaldır"
+msgstr "Удалить"
+
+msgid "Ağ"
+msgstr "Сеть"
+
+msgid "Paket altyapısı"
+msgstr "Обработка пакетов"
+
+msgid "Ana Sayfa"
+msgstr "Главная"
+
+msgid "Ekle"
+msgstr "Добавить"

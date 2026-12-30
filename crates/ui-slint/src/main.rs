@@ -1,8 +1,8 @@
 #![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 #![deny(unsafe_code)] // not `forbid`: the code Slint generates opts out
 mod controller;
+mod i18n;
 mod palette;
-mod turkish;
 
 #[cfg(target_os = "linux")]
 pub(crate) use platform_linux as platform;
@@ -27,10 +27,16 @@ fn config_path() -> Option<PathBuf> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let path = config_path().ok_or("ev dizini bulunamadı")?;
-    let config = Config::load(&path).map_err(|e| format!("{}: {}", path.display(), turkish::error(e)))?;
+    let path = config_path().ok_or_else(|| i18n::tr!("ev dizini bulunamadı", "home directory not found", "домашняя папка не найдена"))?;
+    let config = Config::load(&path).map_err(|e| format!("{}: {}", path.display(), i18n::error(e)))?;
     let rt = tokio::runtime::Runtime::new()?;
     let ui = MainWindow::new()?;
+    // not left to Slint, which would show Turkish, the language of the source, for any it does not have
+    slint::select_bundled_translation(match i18n::lang() {
+        i18n::Lang::Tr => "",
+        i18n::Lang::En => "en",
+        i18n::Lang::Ru => "ru",
+    })?;
     let app = ui.global::<App>();
     app.set_setup(!platform::service::installed());
     app.set_backend(platform::BACKEND_NAME.into());
