@@ -1,12 +1,12 @@
 //! Owns the configuration, which the background service follows. The UI sends commands and gets
 //! properties back.
-use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Phase, ProfileRow, SiteRow, Theme, palette, i18n::{self, SCAN_PROFILE, tr}};
+use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Motion, Phase, ProfileRow, SiteRow, Theme, palette, i18n::{self, SCAN_PROFILE, tr}};
 use blockcheck::{Event, Report, Route, Runner, Status, Summary};
 use core_engine::{config::{CUSTOM, Config, Profile, clean_domain}, sites, strategy::{Kind, Split, Strategy, UdpMode}};
 use dns_resolver::{BenchResult, Protocol, Server};
 use crate::platform::{helper::{self, Helper}, service, status};
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, Weak};
-use std::{collections::HashMap, io, path::PathBuf, sync::Arc, time::{Duration, Instant}};
+use std::{collections::HashMap, io, path::{Path, PathBuf}, sync::Arc, time::{Duration, Instant}};
 use tokio::{sync::mpsc::{UnboundedReceiver, UnboundedSender}, task::AbortHandle};
 
 /// How long the service gets to notice a change before its state is taken as the answer.
@@ -44,6 +44,7 @@ pub enum Cmd {
     ToggleSite(String),
     SetAccent(String),
     SetTheme(String),
+    SetMotion(bool),
     // From background tasks. The number tells results of an abandoned task apart.
     Benchmarked(Vec<BenchResult>),
     ScanDns(u64, Vec<BenchResult>),
@@ -119,12 +120,7 @@ impl Controller {
         let c = &self.config;
         let accent = palette::parse(&c.accent);
         let theme = c.theme.clone();
-        let _ = self.ui.upgrade_in_event_loop(move |ui| {
-            let t = ui.global::<Theme>();
-            t.set_dark_p(palette::palette(accent, false));
-            t.set_light_p(palette::palette(accent, true));
-            t.set_mode(theme.into());
-        });
+        let _ = self.ui.upgrade_in_event_loop(move |ui| set_theme(&ui, accent, &theme));
         let profiles: Vec<ProfileRow> = c.profiles.iter().map(|p| ProfileRow {
             name: i18n::shown_profile(&p.name).into(),
             strategy: p.strategy.to_string().into(),
@@ -145,7 +141,10 @@ impl Controller {
                 a.set_profiles(model(profiles));
             }
             a.set_dns_options(model(options.into_iter().map(model).collect()));
-            a.set_servers(model(servers));
+            // in place, so that the bars and numbers of a speed test move from their old value
+            if let Some(m) = changed(a.get_servers(), servers) {
+                a.set_servers(m);
+            }
             a.set_profile(active);
             a.set_strategy(strategy.into());
             a.set_mode(mode.into());
@@ -229,7 +228,7 @@ impl Controller {
                 detail: detail.join(" · ").into(),
                 name: name.into(),
                 spec: shown.spec,
-                latency: shown.latency,
+                ms: rank.1.map_or(0, |l| l.as_millis().max(1) as i32),
                 poisoned: shown.poisoned,
                 failed: shown.failed,
                 selected: shown.selected,
@@ -606,6 +605,14 @@ impl Controller {
                 self.config.theme = t;
                 self.save();
             }
+            Cmd::SetMotion(on) => {
+                let file = no_motion(&self.path);
+                let done = if on { std::fs::remove_file(file) } else { std::fs::create_dir_all(file.parent().unwrap_or(&file)).and_then(|_| std::fs::write(file, "")) };
+                match done {
+                    Ok(()) => drop(self.ui.upgrade_in_event_loop(move |ui| ui.global::<Motion>().set_on(on))),
+                    Err(e) => self.notice(tr!("Ayarlar kaydedilemedi: {}", "Could not save the settings: {}", "Не удалось сохранить настройки: {}", i18n::error(e))),
+                }
+            }
             Cmd::SetAccent(c) => match palette::parse_hex(&c) {
                 Some(c) => {
                     self.config.accent = palette::to_hex(c);
@@ -631,6 +638,19 @@ impl Controller {
             Cmd::ScanDns(..) | Cmd::ScanEvent(..) | Cmd::ScanDone(..) => {}
         }
     }
+}
+
+pub fn set_theme(ui: &MainWindow, accent: slint::Color, mode: &str) {
+    let t = ui.global::<Theme>();
+    t.set_dark_p(palette::palette(accent, false));
+    t.set_light_p(palette::palette(accent, true));
+    t.set_mode(mode.into());
+}
+
+/// This file next to the configuration turns the animations off. Not in the configuration itself: that belongs to the
+/// engine, and the apps on phones keep their own switch too.
+pub fn no_motion(config: &Path) -> PathBuf {
+    config.with_file_name("no-animations")
 }
 
 fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
@@ -697,6 +717,18 @@ fn ms(d: Duration) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remembers_the_animation_switch() {
+        let dir = std::env::temp_dir().join(format!("quietbox-motion-{}", std::process::id()));
+        let path = dir.join("config.toml");
+        let mut c = Controller::new(Config::default(), path.clone(), Weak::default(), tokio::sync::mpsc::unbounded_channel().0);
+        for on in [false, true, false] {
+            c.handle(Cmd::SetMotion(on));
+            assert_eq!(no_motion(&path).exists(), !on);
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn groups_dns_servers() {

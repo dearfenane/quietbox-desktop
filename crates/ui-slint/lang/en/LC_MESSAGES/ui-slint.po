@@ -259,3 +259,9 @@ msgstr "Home"
 
 msgid "Ekle"
 msgstr "Add"
+
+msgid "Animasyonlar"
+msgstr "Animations"
+
+msgid "Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve bilgisayarı daha az yorar."
+msgstr "Movement in the whole app. Off is calmer and easier on the computer."

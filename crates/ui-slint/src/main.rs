@@ -37,6 +37,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         i18n::Lang::En => "en",
         i18n::Lang::Ru => "ru",
     })?;
+    // before the window shows, or its first frames have the wrong colours
+    controller::set_theme(&ui, palette::parse(&config.accent), &config.theme);
+    ui.global::<Motion>().set_on(!controller::no_motion(&path).exists());
     let app = ui.global::<App>();
     app.set_setup(!platform::service::installed());
     app.set_backend(platform::BACKEND_NAME.into());
@@ -70,6 +73,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         on_set_accent(c) => Cmd::SetAccent(palette::to_hex(c));
         on_set_accent_hex(s) => Cmd::SetAccent(s.into());
         on_set_theme(s) => Cmd::SetTheme(s.into());
+        on_set_motion(on) => Cmd::SetMotion(on);
     }
     app.on_with_domains(|list, text| ModelRc::new(VecModel::from(controller::with_domains(list.iter().collect(), &text))));
     rt.spawn(Controller::new(config, path, ui.as_weak(), tx).run(rx));

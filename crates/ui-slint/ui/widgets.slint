@@ -1,4 +1,4 @@
-import { Theme } from "theme.slint";
+import { Motion, Theme } from "theme.slint";
 
 // Body Medium
 export component Label inherits Text {
@@ -38,6 +38,12 @@ export component Press inherits Rectangle {
     in property <length> layer-y: 0px;
     in property <length> layer-width: self.width;
     in property <length> layer-height: self.height;
+    // how far it sinks while it is held
+    in property <length> sink: 3px;
+    property <float> held: ta.pressed ? 1 : 0;
+    animate held { duration: 120ms; easing: ease-out; enabled: Motion.on; }
+    opacity: root.enabled ? 1 : 0.38;
+    transform-scale: 1 - root.held * min(0.06, root.sink / max(root.width, 1px));
     callback clicked();
     accessible-role: button;
     accessible-label: root.label;
@@ -67,9 +73,35 @@ export component Press inherits Rectangle {
             background: root.ink.with-alpha(ta.pressed ? 0.12 : ta.has-hover ? 0.08 : 0);
             border-width: fs.has-focus ? 2px : 0px;
             border-color: Theme.p.on-surface;
-            animate background { duration: 100ms; }
+            animate background { duration: 100ms; enabled: Motion.on; }
         }
     }
+}
+
+// Rises into place when its page opens. What is lower on the page comes later.
+export component Tile inherits Rectangle {
+    property <float> shown: Motion.arriving ? 0 : 1;
+    init => { root.shown = 1; }
+    animate shown {
+        delay: clamp(root.absolute-position.y / 1px, 0, 700) * 0.3ms;
+        duration: 340ms;
+        easing: cubic-bezier(0.34, 1.48, 0.64, 1);
+        enabled: Motion.on;
+    }
+    opacity: clamp(root.shown, 0, 1);
+    transform-scale: 0.94 + 0.06 * root.shown;
+    border-radius: 16px;
+}
+
+// Opens downwards when it is created, so put it in an `if`.
+export component Unfold inherits Rectangle {
+    property <float> open: Motion.on ? 0 : 1;
+    init => { root.open = 1; }
+    animate open { duration: 260ms; easing: cubic-bezier(0.2, 0, 0, 1); enabled: Motion.on; }
+    height: content.preferred-height * root.open;
+    clip: root.open < 1;
+    opacity: root.open;
+    content := VerticalLayout { y: 0; height: self.preferred-height; @children }
 }
 
 export component Icon inherits Path {
@@ -84,6 +116,11 @@ export component Icon inherits Path {
 }
 
 export component Check inherits Icon {
+    property <float> shown: Motion.on ? 0 : 1;
+    init => { root.shown = 1; }
+    animate shown { duration: 300ms; easing: ease-out-back; enabled: Motion.on; }
+    opacity: clamp(root.shown, 0, 1);
+    transform-scale: root.shown;
     width: 16px;
     height: 16px;
     commands: "M5 12 L10 17 L19 7";
@@ -91,9 +128,14 @@ export component Check inherits Icon {
 
 export component Chevron inherits Icon {
     in property <bool> up;
+    property <float> turn: root.up ? 1 : 0;
+    animate turn { duration: 260ms; easing: ease-out-back; enabled: Motion.on; }
     width: 20px;
     height: 20px;
-    commands: root.up ? "M6 15 L12 9 L18 15" : "M6 9 L12 15 L18 9";
+    // folds over instead of rotating, which the software renderer cannot do
+    MoveTo { x: 6; y: 9 + 6 * root.turn; }
+    LineTo { x: 12; y: 15 - 6 * root.turn; }
+    LineTo { x: 18; y: 9 + 6 * root.turn; }
 }
 
 // An arc, turning while busy. Path itself insets the stroke.
@@ -119,6 +161,13 @@ export component Ring inherits Path {
     }
 }
 
+// The wavy outline of the button on the website (Hero.astro).
+export component Halo inherits Path {
+    viewbox-width: 200;
+    viewbox-height: 200;
+    commands: "M100 12 C112 12 119 20 130 23 C141 26 151 22 160 30 C169 38 167 49 173 59 C179 69 189 74 189 86 C189 98 181 106 181 118 C181 130 187 140 180 150 C173 160 162 160 153 168 C144 176 140 187 128 189 C116 191 107 183 95 184 C83 185 73 192 62 187 C51 182 49 171 40 163 C31 155 20 153 16 141 C12 129 19 120 17 108 C15 96 8 87 12 75 C16 63 27 60 34 50 C41 40 42 29 53 23 C64 17 74 22 85 18 C92 15 95 12 100 12 Z";
+}
+
 // Tonal unless one of the flags is set.
 export component Button inherits Press {
     in property <bool> primary;
@@ -130,7 +179,6 @@ export component Button inherits Press {
     min-width: 72px;
     horizontal-stretch: 0;
     border-radius: 20px;
-    opacity: root.enabled ? 1 : 0.38;
     background: root.primary ? Theme.p.primary : root.outlined ? transparent : root.danger ? Theme.error-container : Theme.p.secondary-container;
     border-width: root.outlined ? 1px : 0px;
     border-color: Theme.p.outline-variant;
@@ -160,16 +208,15 @@ export component Switch inherits Press {
     border-radius: 16px;
     border-width: root.checked ? 0px : 2px;
     border-color: Theme.p.outline;
-    opacity: root.enabled ? 1 : 0.38;
     background: root.checked ? Theme.p.primary : Theme.p.surface-container-highest;
-    animate background { duration: 150ms; }
+    animate background { duration: 150ms; enabled: Motion.on; }
     Rectangle {
         x: (root.checked ? 36px : 16px) - self.width / 2;
         width: root.checked ? 24px : 16px;
         height: self.width;
         border-radius: self.width / 2;
         background: root.checked ? Theme.p.on-primary : Theme.p.outline;
-        animate x, width { duration: 150ms; easing: ease-out; }
+        animate x, width { duration: 260ms; easing: ease-out-back; enabled: Motion.on; }
     }
 }
 
@@ -182,6 +229,11 @@ export component CloseButton inherits Press {
 }
 
 export component Pill inherits Rectangle {
+    property <float> shown: Motion.on ? 0 : 1;
+    init => { root.shown = 1; }
+    animate shown { duration: 300ms; easing: ease-out-back; enabled: Motion.on; }
+    opacity: clamp(root.shown, 0, 1);
+    transform-scale: root.shown;
     in property <string> text;
     in property <color> ink: Theme.p.on-secondary-container;
     height: 24px;
@@ -211,9 +263,8 @@ export component InputChip inherits Rectangle {
     }
 }
 
-export component Card inherits Rectangle {
+export component Card inherits Tile {
     background: Theme.p.surface-container;
-    border-radius: 16px;
     vertical-stretch: 0;
     VerticalLayout { padding: 16px; spacing: 12px; @children }
 }
@@ -229,7 +280,7 @@ export component Bar inherits Rectangle {
     height: 4px;
     border-radius: 2px;
     background: Theme.p.surface-container-highest;
-    Rectangle { x: 0; width: parent.width * root.value; border-radius: 2px; background: root.tint; animate width { duration: 300ms; } }
+    Rectangle { x: 0; width: parent.width * root.value; border-radius: 2px; background: root.tint; animate width { duration: 700ms; easing: cubic-bezier(0.2, 0, 0, 1); enabled: Motion.on; } }
 }
 
 export component Field inherits Rectangle {

@@ -259,3 +259,9 @@ msgstr "Главная"
 
 msgid "Ekle"
 msgstr "Добавить"
+
+msgid "Animasyonlar"
+msgstr "Анимация"
+
+msgid "Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve bilgisayarı daha az yorar."
+msgstr "Все движения в приложении. Без них спокойнее и меньше нагрузка на компьютер."
