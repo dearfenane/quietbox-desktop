@@ -1,5 +1,5 @@
 # The app has to change the firewall and install a service, which no sandbox allows, so it runs on the host.
-id: org.quietbox.QuietBox
+id: io.github.quietbox_dpi.quietbox
 runtime: org.freedesktop.Platform
 runtime-version: "25.08"
 sdk: org.freedesktop.Sdk
@@ -24,4 +24,4 @@ modules:
       - type: script
         dest-filename: launcher
         commands:
-          - exec flatpak-spawn --host --watch-bus "$(sed -n 's/^app-path=//p' /.flatpak-info)/lib/quietbox/quietbox" "$@"
+          - exec flatpak-spawn --host --watch-bus --env=QUIETBOX_APP_ID="$FLATPAK_ID" "$(sed -n 's/^app-path=//p' /.flatpak-info)/lib/quietbox/quietbox" "$@"

@@ -31,6 +31,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let config = Config::load(&path).map_err(|e| format!("{}: {}", path.display(), i18n::error(e)))?;
     let rt = tokio::runtime::Runtime::new()?;
     let ui = MainWindow::new()?;
+    // Wayland takes the icon from the desktop entry of this name, which Flatpak renames
+    slint::set_xdg_app_id(std::env::var("QUIETBOX_APP_ID").unwrap_or_else(|_| "quietbox".into()))?;
     // not left to Slint, which would show Turkish, the language of the source, for any it does not have
     slint::select_bundled_translation(match i18n::lang() {
         i18n::Lang::Tr => "",

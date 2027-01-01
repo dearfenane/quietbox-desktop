@@ -85,11 +85,11 @@ jobs:
           sudo apt-get update && sudo apt-get install -y flatpak flatpak-builder xvfb
           flatpak remote-add --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak-builder --user --install-deps-from=flathub --repo=repo build packaging/flatpak.yaml
-          flatpak build-bundle repo "$PWD/out/quietbox-linux-x86_64-$GITHUB_REF_NAME.flatpak" org.quietbox.QuietBox --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak build-bundle repo "$PWD/out/quietbox-linux-x86_64-$GITHUB_REF_NAME.flatpak" io.github.quietbox_dpi.quietbox --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Start the Flatpak
         run: |
           flatpak install --user -y out/*.flatpak
-          xvfb-run -a dbus-run-session sh -c 'flatpak run org.quietbox.QuietBox & sleep 8; pgrep -af /files/lib/quietbox/quietbox'
+          xvfb-run -a dbus-run-session sh -c 'flatpak run io.github.quietbox_dpi.quietbox & sleep 8; pgrep -af /files/lib/quietbox/quietbox'
       - uses: actions/upload-artifact@v7
         with:
           name: quietbox-linux-packages
