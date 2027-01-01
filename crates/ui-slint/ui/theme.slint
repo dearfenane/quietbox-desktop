@@ -40,10 +40,14 @@ export global Theme {
     out property <color> warn: root.light ? #8C5A00 : #E8C37B;
 }
 
-// Nothing may move while nothing happens: Slint draws the whole window again for every frame.
+// Little may move while nothing happens: Slint draws the whole window again for every frame.
 export global Motion {
     // The switch in the settings. Slint itself also stops every `animate` when animations are off in Windows.
     in-out property <bool> on: true;
+    // what Windows says, for the few things that move without an `animate`
+    in-out property <bool> allowed: true;
+    // The window is in front. Behind others, drawing costs more: the graphics driver waits for a screen it is not on.
+    in-out property <bool> focused;
     // A page has just opened, so its parts arrive one after another. Rows that are only rebuilt do not.
     in-out property <bool> fresh: true;
     // the side the page comes from: 1 right, -1 left

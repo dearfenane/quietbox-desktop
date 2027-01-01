@@ -13,7 +13,7 @@ slint::include_modules!();
 
 use controller::{Cmd, Controller};
 use core_engine::config::Config;
-use slint::{ComponentHandle, Model, ModelRc, VecModel};
+use slint::{ComponentHandle, Model, ModelRc, VecModel, winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent}};
 use std::path::PathBuf;
 
 fn config_path() -> Option<PathBuf> {
@@ -40,6 +40,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // before the window shows, or its first frames have the wrong colours
     controller::set_theme(&ui, palette::parse(&config.accent), &config.theme);
     ui.global::<Motion>().set_on(!controller::no_motion(&path).exists());
+    let weak = ui.as_weak();
+    ui.window().on_winit_window_event(move |_, event| {
+        if let (WindowEvent::Focused(focused), Some(ui)) = (event, weak.upgrade()) {
+            ui.global::<Motion>().set_focused(*focused);
+        }
+        EventResult::Propagate
+    });
     let app = ui.global::<App>();
     app.set_setup(!platform::service::installed());
     app.set_backend(platform::BACKEND_NAME.into());

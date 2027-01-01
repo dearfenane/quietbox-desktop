@@ -204,6 +204,14 @@ component PowerButton inherits Rectangle {
     property <float> kick: root.on ? 1 : 0;
     animate kick { duration: 700ms; easing: ease-out-elastic; enabled: Motion.on && root.asked; }
     changed busy => { root.turn += root.busy ? 14400deg : 60deg; }
+    // While it is on the outline keeps turning, once in 26 seconds as on the website. In steps, as an `animate` would
+    // draw the window at the full rate of the screen all the time.
+    property <angle> drift;
+    Timer {
+        interval: 33ms;
+        running: root.on && Motion.on && Motion.allowed && Motion.focused;
+        triggered => { root.drift = mod(root.drift + 360deg * (33 / 26000), 360deg); }
+    }
     property <length> halo: 215px;
     width: root.halo;
     // the outline may reach into the space above and below
@@ -224,14 +232,14 @@ component PowerButton inherits Rectangle {
         stroke: (root.on ? Theme.p.primary : Theme.p.outline).with-alpha(0.75 * (1 - self.t));
         stroke-width: 3px;
         visible: self.t > 0;
-        transform-rotation: root.turn + 70deg * self.t + i * 20deg;
+        transform-rotation: root.turn + root.drift + 70deg * self.t + i * 20deg;
     }
     Halo {
         width: root.halo;
         height: root.halo;
         stroke: root.awake ? Theme.p.primary.with-alpha(0.34) : Theme.p.outline.with-alpha(0.14);
         stroke-width: 3.2px;
-        transform-rotation: root.turn;
+        transform-rotation: root.turn + root.drift;
         animate stroke { duration: 320ms; enabled: Motion.on; }
     }
     Press {
@@ -817,6 +825,11 @@ export component MainWindow inherits Window {
         { label: @tr("Stratejiler"), icon: "M4 6 L20 6 M4 12 L20 12 M4 18 L13 18" },
         { label: @tr("Ayarlar"), icon: "M4 8 L11 8 M17 8 L20 8 M14 5 L14 11 M4 16 L7 16 M13 16 L20 16 M10 13 L10 19" },
     ];
+
+    // Windows may have animations off. Then a change is there at once instead of starting from the old value.
+    property <float> probe;
+    animate probe { duration: 1s; }
+    init => { root.probe = 1; Motion.allowed = root.probe < 1; }
 
     Timer { interval: 700ms; running: Motion.fresh; triggered => { Motion.fresh = false; } }
 
