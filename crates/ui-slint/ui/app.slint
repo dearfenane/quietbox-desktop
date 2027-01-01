@@ -1,8 +1,8 @@
 import { ScrollView } from "std-widgets.slint";
-import { Motion, Palette, Theme } from "theme.slint";
-import { Bar, Button, Card, Check, Chevron, CloseButton, Divider, EntryRow, Field, Halo, Heading, Icon, InputChip, Label, Muted, Pill, Press, Ring, Switch, Tile, Title, Unfold } from "widgets.slint";
+import { Motion, Palette, Shape, Symbol, Theme } from "theme.slint";
+import { Appear, Bar, Button, Chevron, CloseButton, DoneMark, EntryRow, Field, Halo, Icon, InputChip, Label, Muted, Pill, Press, Ring, RadioMark, RowTile, Segment, Spinner, Switch, Tile, TileBody, TileList, TileText, Title, Trailing, Unfold, WavyBar } from "widgets.slint";
 
-export { Motion, Theme, Palette }
+export { Motion, Theme, Palette, Shape }
 
 export enum Link { disconnected, connecting, connected }
 export enum Phase { idle, dns, sites, strategies, service, done }
@@ -91,6 +91,8 @@ component Page inherits ScrollView {
     // a readable column on wide windows, with the scrollbar at the window's edge
     in property <length> column: 860px;
     out property <bool> compact: self.visible-width < 600px;
+    // for the buttons in Actions
+    out property <length> action-width: root.compact ? root.visible-width - 32px : 120px;
     content-width: self.visible-width;
     content-height: max(self.visible-height, body.preferred-height);
     arrival := Arrival { }
@@ -101,10 +103,12 @@ component Page inherits ScrollView {
         padding: root.compact ? 16px : 24px;
         spacing: 24px;
         alignment: start;
-        VerticalLayout {
-            spacing: 4px;
-            Title { text: root.title; }
-            Muted { text: root.subtitle; }
+        Appear {
+            VerticalLayout {
+                spacing: 8px;
+                Title { text: root.title; wrap: word-wrap; }
+                Muted { text: root.subtitle; }
+            }
         }
         @children
     }
@@ -113,74 +117,54 @@ component Page inherits ScrollView {
 component InfoRow inherits HorizontalLayout {
     in property <string> name;
     in property <string> value;
-    min-height: 32px;
     spacing: 16px;
-    Muted { text: root.name; wrap: no-wrap; vertical-alignment: center; }
-    Label { text: root.value; horizontal-stretch: 1; min-width: 0px; overflow: elide; horizontal-alignment: right; vertical-alignment: center; accessible-role: text; accessible-label: root.name + ": " + root.value; }
-    @children
+    Muted { text: root.name; wrap: no-wrap; }
+    Muted { text: root.value; color: Theme.p.on-surface; horizontal-stretch: 1; min-width: 0px; horizontal-alignment: right; accessible-role: text; accessible-label: root.name + ": " + root.value; }
 }
 
-component TechnicalDetails inherits VerticalLayout {
-    in property <string> flags;
-    in property <color> ink: Theme.p.on-surface;
-    in property <color> soft: Theme.p.on-surface-variant;
-    property <bool> expanded;
-    spacing: 12px;
-    Press {
-        height: 40px;
-        border-radius: 8px;
-        ink: root.ink;
-        label: @tr("Teknik detaylar");
-        accessible-expandable: true;
-        accessible-expanded: root.expanded;
-        clicked => { root.expanded = !root.expanded; }
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            Label { text: @tr("Teknik detaylar"); color: root.ink; font-weight: 500; vertical-alignment: center; horizontal-stretch: 1; }
-            VerticalLayout { alignment: center; Chevron { up: root.expanded; color: root.ink; } }
-        }
-    }
-    if root.expanded: Unfold {
-        HorizontalLayout {
-            padding-left: 8px;
-            padding-right: 8px;
-            Muted { text: root.flags; color: root.soft; accessible-role: text; accessible-label: @tr("Strateji bayrakları: {}", self.text); }
-        }
-    }
+component Flags inherits Muted {
+    accessible-role: text;
+    accessible-label: @tr("Strateji bayrakları: {}", self.text);
 }
 
-component ProfileMenu inherits Button {
-    label: @tr("Değiştir");
+component ActiveProfile inherits RowTile {
+    icon: Symbol.tune;
+    title: @tr("Etkin profil");
+    supporting: App.profile == "" ? @tr("Yok") : App.profile;
+    trailing: Trailing.arrow;
     clicked => { menu.show(); }
     menu := PopupWindow {
-        width: 256px;
-        height: min(App.profiles.length, 5) * 48px + 16px;
-        x: parent.width - self.width;
+        x: root.width - self.width - 8px;
         y: -self.height - 4px;
+        width: 280px;
+        height: min(App.profiles.length, 5) * 50px + 14px;
         Rectangle {
             background: Theme.p.surface-container-high;
-            border-radius: 16px;
+            border-radius: 20px;
             Flickable {
                 x: 8px;
                 y: 8px;
                 width: parent.width - 16px;
                 height: parent.height - 16px;
                 content-width: self.width;
-                content-height: App.profiles.length * 48px;
+                content-height: App.profiles.length * 50px - 2px;
                 for p[i] in App.profiles: Press {
-                    y: i * 48px;
+                    y: i * 50px;
                     width: parent.width;
                     height: 48px;
-                    border-radius: 8px;
-                    background: p.active ? Theme.p.primary-container : transparent;
-                    ink: p.active ? Theme.p.on-primary-container : Theme.p.on-surface;
+                    corner: p.active ? 16px : 4px;
+                    top-left: i == 0 ? 16px : self.corner;
+                    top-right: self.top-left;
+                    bottom-left: i == App.profiles.length - 1 ? 16px : self.corner;
+                    bottom-right: self.bottom-left;
+                    background: p.active ? Theme.p.secondary-container : transparent;
+                    ink: p.active ? Theme.p.on-secondary-container : Theme.p.on-surface;
                     label: p.name;
                     checkable: true;
                     checked: p.active;
                     clicked => { App.select-profile(i); }
-                    if p.active: Check { x: 12px; color: Theme.p.on-primary-container; }
-                    Label { x: 40px; width: parent.width - 52px; text: p.name; overflow: elide; color: p.active ? Theme.p.on-primary-container : Theme.p.on-surface; }
+                    if p.active: Icon { x: 12px; size: 20px; text: Symbol.check; color: Theme.p.on-secondary-container; }
+                    Label { x: 44px; width: parent.width - 56px; text: p.name; font-size: 14px; font-weight: 500; overflow: elide; color: p.active ? Theme.p.on-secondary-container : Theme.p.on-surface; }
                 }
             }
         }
@@ -203,36 +187,60 @@ component PowerButton inherits Rectangle {
     property <float> breath: root.busy && Motion.on ? 0.5 - 0.5 * cos(360deg * mod(animation-tick() / 1240ms, 1)) : 0;
     property <float> kick: root.on ? 1 : 0;
     animate kick { duration: 700ms; easing: ease-out-elastic; enabled: Motion.on && root.asked; }
+    changed on => { root.echo = 1; }
     changed busy => { root.turn += root.busy ? 14400deg : 60deg; }
     // While it is on the outline keeps turning, once in 26 seconds as on the website. In steps, as an `animate` would
     // draw the window at the full rate of the screen all the time.
     property <angle> drift;
     Timer {
         interval: 33ms;
-        running: root.on && Motion.on && Motion.allowed && Motion.focused;
-        triggered => { root.drift = mod(root.drift + 360deg * (33 / 26000), 360deg); }
+        running: root.on && !root.waving && Motion.on && Motion.allowed && Motion.focused;
+        triggered => {
+            root.drift = mod(root.drift + 360deg * (33 / 26000), 360deg);
+            root.echo = mod(root.echo + 33 / 4800, 1);
+        }
     }
+    // one quiet wave, then nothing for a while; it moves with the outline, so it draws no frames of its own
+    property <float> echo: 1;
     property <length> halo: 215px;
     width: root.halo;
     // the outline may reach into the space above and below
     height: 176px;
 
-    if root.waving: Rectangle {
+    if root.waving && root.on: Rectangle {
         property <float> out: 1 - pow(1 - min(1, root.spread * 1.6), 3);
         width: root.halo * (0.8 + 2.8 * self.out);
         height: self.width;
         // 100% is the corner, so this ends at the edge
         background: @radial-gradient(circle, Theme.p.primary.with-alpha(0.45 * (1 - self.out)) 0%, Theme.p.primary.with-alpha(0) 70%);
     }
-    for i in root.waving ? 3 : 0: Halo {
+    for i in root.waving && root.on ? 3 : 0: Halo {
         // each starts a little after the one before it
         property <float> t: clamp((root.spread - i * 0.14) / 0.72, 0, 1);
-        width: root.halo * (0.9 + (3.6 - i * 0.6) * (1 - pow(1 - self.t, 2)));
+        property <float> out: 1 - pow(1 - self.t, 2);
+        width: root.halo * (0.9 + (3.6 - i * 0.6) * self.out);
         height: self.width;
-        stroke: (root.on ? Theme.p.primary : Theme.p.outline).with-alpha(0.75 * (1 - self.t));
-        stroke-width: 3px;
+        stroke: Theme.p.primary.with-alpha(0.75 * (1 - self.t));
+        stroke-width: 5px;
         visible: self.t > 0;
-        transform-rotation: root.turn + root.drift + 70deg * self.t + i * 20deg;
+        transform-rotation: root.turn + root.drift + 70deg * self.out + i * 20deg;
+    }
+    // when it is turned off two waves fall back into the button
+    for i in root.waving && !root.on ? 2 : 0: Halo {
+        property <float> t: clamp((1 - root.spread - i * 0.2) / 0.8, 0, 1);
+        width: root.halo * (2.1 - 1.4 * self.t * self.t * (3 - 2 * self.t));
+        height: self.width;
+        stroke: Theme.p.outline.with-alpha(0.6 * self.t * (1 - self.t) * 4);
+        stroke-width: 4px;
+        transform-rotation: root.turn + root.drift - 60deg * self.t;
+    }
+    if root.on && root.echo < 0.45: Halo {
+        property <float> t: min(1, root.echo * 2.2);
+        width: root.halo * (1 + 0.75 * self.t);
+        height: self.width;
+        stroke: Theme.p.primary.with-alpha(0.3 * (1 - self.t));
+        stroke-width: 3px;
+        transform-rotation: root.turn + root.drift;
     }
     Halo {
         width: root.halo;
@@ -245,7 +253,9 @@ component PowerButton inherits Rectangle {
     Press {
         width: 165px;
         height: 165px;
-        border-radius: self.width / 2;
+        // it squeezes into a softer square while it is held
+        corner: self.width * (self.pressed ? 0.4 : 0.5);
+        animate corner { duration: 300ms; easing: cubic-bezier(0.34, 1.48, 0.64, 1); enabled: Motion.on; }
         border-width: 4.4px;
         border-color: root.on ? Theme.p.primary : Theme.p.outline-variant;
         animate border-color { duration: 320ms; enabled: Motion.on; }
@@ -254,27 +264,51 @@ component PowerButton inherits Rectangle {
         label: root.awake ? @tr("Kapat") : @tr("Aç");
         clicked => { root.asked = true; App.toggle(); }
         // turns until a blocked site has opened
-        if root.busy: Ring { width: 165px; height: 165px; stroke-width: 4.4px; busy: true; }
+        if root.busy: Ring { width: 165px; height: 165px; stroke-width: 4.4px; }
         Rectangle {
             width: 128px * (0.93 + 0.07 * root.kick + 0.08 * root.breath);
             height: self.width;
-            border-radius: self.width / 2;
+            border-radius: self.width * (parent.pressed ? 0.36 : 0.5);
+            animate border-radius { duration: 320ms; easing: cubic-bezier(0.34, 1.48, 0.64, 1); enabled: Motion.on; }
             background: root.on ? Theme.p.primary : Theme.p.surface-container-high;
             animate background { duration: 340ms; enabled: Motion.on; }
-            Icon {
+            Path {
                 width: 42px;
                 height: 42px;
+                viewbox-width: 24;
+                viewbox-height: 24;
                 stroke-width: 3.9px;
-                color: root.on ? Theme.p.on-primary : Theme.p.on-surface-variant;
-                commands: "M12 3 L12 12 M6.8 6.8 A8 8 0 1 0 17.2 6.8";
+                stroke-line-cap: round;
+                stroke: root.on ? Theme.p.on-primary : Theme.p.on-surface-variant;
+                commands: "M12 3 L12 12 M6.5 6.5 A8 8 0 1 0 17.5 6.5";
             }
         }
+    }
+}
+
+// Comes from below, or from above when it is turned off.
+component Status inherits Rectangle {
+    in property <string> title;
+    in property <string> detail;
+    in property <float> side: 1;
+    property <float> shown: Motion.on ? 0 : 1;
+    init => { root.shown = 1; }
+    animate shown { duration: 380ms; easing: cubic-bezier(0.34, 1.48, 0.64, 1); enabled: Motion.on; }
+    opacity: clamp(root.shown, 0, 1);
+    height: text.preferred-height;
+    text := VerticalLayout {
+        y: (1 - root.shown) * root.side * 32px;
+        height: self.preferred-height;
+        spacing: 4px;
+        Title { text: root.title; horizontal-alignment: center; }
+        Muted { text: root.detail; horizontal-alignment: center; }
     }
 }
 
 component Dashboard inherits ScrollView {
     property <bool> on: App.link == Link.connected;
     property <bool> busy: App.link == Link.connecting;
+    property <bool> expanded;
     content-width: self.visible-width;
     content-height: max(self.visible-height, body.preferred-height);
     arrival := Arrival { }
@@ -286,37 +320,51 @@ component Dashboard inherits ScrollView {
         padding: root.visible-width < 600px ? 16px : 24px;
         spacing: 24px;
         alignment: center;
-        HorizontalLayout {
+        Appear { HorizontalLayout {
             alignment: center;
             PowerButton { on: root.on; busy: root.busy; }
-        }
+        } }
         VerticalLayout {
-            spacing: 4px;
-            Title {
-                text: App.link == Link.connected ? @tr("Bağlı") : root.busy ? @tr("Bağlanıyor") : @tr("Kapalı");
-                horizontal-alignment: center;
-            }
-            Muted {
-                horizontal-alignment: center;
-                text: App.link == Link.connected ? @tr("Çalışıyor")
-                    : root.busy ? @tr("Arka plan servisi bekleniyor") : @tr("Açmak için düğmeye basın");
-            }
+            if App.link == Link.connected: Status { title: @tr("Bağlı"); detail: @tr("Çalışıyor"); }
+            if root.busy: Status { title: @tr("Bağlanıyor"); detail: @tr("Arka plan servisi bekleniyor"); }
+            if App.link == Link.disconnected: Status { side: -1; title: @tr("Kapalı"); detail: @tr("Açmak için düğmeye basın"); }
         }
-        Card {
-            InfoRow {
-                name: @tr("Etkin profil");
-                value: App.profile == "" ? @tr("Yok") : App.profile;
-                VerticalLayout {
-                    alignment: center;
-                    if App.profiles.length == 0: Button { label: @tr("Kurulumu başlat"); clicked => { Motion.fresh = true; App.open-setup(); } }
-                    if App.profiles.length > 0: ProfileMenu { }
-                }
+        TileList {
+            property <bool> ready: App.profiles.length > 0;
+            property <bool> details: App.strategy != "";
+            property <int> count: self.details ? (root.expanded ? 4 : 3) : 2;
+            if !self.ready: RowTile {
+                count: parent.count;
+                icon: Symbol.setup;
+                title: @tr("Kurulumu başlat");
+                supporting: @tr("Bağlantınızda işe yarayan stratejiyi bulur");
+                clicked => { Motion.fresh = true; App.open-setup(); }
             }
-            if App.strategy != "": InfoRow { name: @tr("Mod"); value: App.mode; }
-            InfoRow { name: @tr("DNS sunucusu"); value: App.dns-name; }
-            if App.strategy != "": InfoRow { name: @tr("Kapsanan alan adları"); value: App.domain-count == 0 ? @tr("Tüm siteler") : App.domain-count; }
-            if App.strategy != "": Divider { }
-            if App.strategy != "": TechnicalDetails { flags: App.strategy; }
+            if self.ready: ActiveProfile { count: parent.count; }
+            RowTile {
+                index: 1;
+                count: parent.count;
+                icon: Symbol.dns;
+                title: @tr("DNS sunucusu");
+                supporting: App.dns-name;
+                clicked => { App.open(1); }
+            }
+            if self.details: RowTile {
+                index: 2;
+                count: parent.count;
+                icon: Symbol.settings;
+                title: @tr("Teknik detaylar");
+                trailing: Trailing.arrow;
+                on: root.expanded;
+                clicked => { root.expanded = !root.expanded; }
+            }
+            if self.details && root.expanded: Unfold { TileBody {
+                index: 3;
+                count: 4;
+                InfoRow { name: @tr("Mod"); value: App.mode; }
+                InfoRow { name: @tr("Kapsanan alan adları"); value: App.domain-count == 0 ? @tr("Tüm siteler") : App.domain-count; }
+                Flags { text: App.strategy; }
+            } }
         }
         HorizontalLayout {
             alignment: center;
@@ -338,74 +386,83 @@ component Dashboard inherits ScrollView {
     }
 }
 
-component Step inherits HorizontalLayout {
-    in property <int> index;
+component Step inherits Tile {
     in property <string> text;
     in property <int> current;
-    property <bool> done: root.current > root.index;
-    property <bool> now: root.current == root.index;
-    spacing: 16px;
+    // shown below the text while this step runs
+    in property <bool> measured;
+    property <bool> done: root.current > root.index + 1;
+    property <bool> now: root.current == root.index + 1;
+    count: 4;
     accessible-role: list-item;
     accessible-label: root.text + (root.done ? @tr(", tamamlandı") : root.now ? @tr(", sürüyor") : @tr(", bekliyor"));
-    Rectangle {
-        width: 24px;
-        height: 24px;
-        border-radius: 12px;
-        background: root.done ? Theme.p.primary : transparent;
-        border-width: root.done ? 0px : 2px;
-        border-color: root.now ? Theme.p.surface-container-highest : Theme.p.outline;
-        if root.done: Check { color: Theme.p.on-primary; }
-        if root.now: Ring { width: 24px; height: 24px; stroke-width: 2px; busy: true; }
-        if root.now: Rectangle { width: 8px; height: 8px; border-radius: 4px; background: Theme.p.primary; }
+    HorizontalLayout {
+        padding: 12px;
+        padding-left: 16px;
+        padding-right: 16px;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 32px;
+                height: 32px;
+                if root.done: DoneMark { }
+                if root.now: Spinner { }
+                if !root.done && !root.now: Rectangle {
+                    border-radius: 16px;
+                    background: Theme.p.surface-container-highest;
+                    Text { text: root.index + 1; color: Theme.p.on-surface-variant; font-size: 14px; font-weight: 500; }
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            spacing: 6px;
+            Label { text: root.text; font-weight: root.now ? 500 : 400; }
+            if root.now && root.measured: WavyBar { value: App.progress; }
+            if root.now && root.measured: Muted { text: App.trying; overflow: elide; wrap: no-wrap; }
+        }
     }
-    Label { text: root.text; vertical-alignment: center; font-weight: root.now ? 500 : 400; color: root.done || root.now ? Theme.p.on-surface : Theme.p.on-surface-variant; }
 }
 
-component SiteCategory inherits Tile {
+component SiteCategory inherits TileList {
     in property <int> index;
+    in property <int> count;
     in property <CategoryRow> category;
     // the sites cannot be changed during the setup
     in property <bool> locked;
     property <bool> expanded;
-    background: Theme.p.surface-container;
-    VerticalLayout {
+    property <int> tiles: root.expanded ? root.count + 1 : root.count;
+    RowTile {
+        index: root.index;
+        count: root.tiles;
+        title: root.category.name;
+        supporting: root.category.active + " / " + root.category.total;
+        label: @tr("{}, açık: {} / {}", root.category.name, root.category.active, root.category.total);
+        trailing: Trailing.arrow;
+        on: root.expanded;
+        clicked => { root.expanded = !root.expanded; }
         HorizontalLayout {
             padding-right: 16px;
-            spacing: 8px;
-            Press {
-                height: 64px;
-                horizontal-stretch: 1;
-                min-width: 0px;
-                border-radius: 16px;
-                label: @tr("{}, açık: {} / {}", root.category.name, root.category.active, root.category.total);
-                accessible-expandable: true;
-                accessible-expanded: root.expanded;
-                clicked => { root.expanded = !root.expanded; }
-                HorizontalLayout {
-                    padding-left: 16px;
-                    padding-right: 8px;
-                    spacing: 12px;
-                    VerticalLayout { alignment: center; Chevron { up: root.expanded; color: Theme.p.on-surface-variant; } }
-                    Heading { text: root.category.name; overflow: elide; vertical-alignment: center; min-width: 0px; horizontal-stretch: 1; }
-                    Muted { text: root.category.active + " / " + root.category.total; wrap: no-wrap; vertical-alignment: center; }
-                }
-            }
             VerticalLayout {
                 alignment: center;
-                Switch { label: root.category.name; checked: root.category.enabled; enabled: !root.locked; clicked => { App.toggle-category(root.index); } }
+                Switch { label: root.category.name; checked: root.category.enabled; enabled: !root.locked; clicked => { App.toggle-category(root.place); } }
             }
         }
-        if root.expanded: Unfold { VerticalLayout {
-            padding-left: 16px;
-            padding-right: 16px;
-            padding-bottom: 8px;
-            Divider { }
-            if root.category.total == 0: Muted { height: 48px; text: @tr("Eklediğiniz siteler burada görünür."); vertical-alignment: center; }
+    }
+    // in the list of categories, which starts below the field for a new site
+    in property <int> place;
+    if root.expanded: Unfold { TileBody {
+        index: root.index + 1;
+        count: root.tiles;
+        VerticalLayout {
+            if root.category.total == 0: Muted { text: @tr("Eklediğiniz siteler burada görünür."); }
             for s in App.sites: VerticalLayout {
-                if s.category == root.index: HorizontalLayout {
-                    height: 48px;
-                    spacing: 12px;
-                    Label { text: s.domain; color: s.enabled ? Theme.p.on-surface : Theme.p.on-surface-variant; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
+                if s.category == root.place: HorizontalLayout {
+                    height: 44px;
+                    spacing: 8px;
+                    Label { text: s.domain; font-size: 14px; color: s.enabled ? Theme.p.on-surface : Theme.p.on-surface-variant; vertical-alignment: center; overflow: elide; horizontal-stretch: 1; min-width: 0px; }
                     if s.enabled && s.status != "": VerticalLayout {
                         alignment: center;
                         Pill { text: s.status; ink: s.state == 2 ? Theme.error : s.state == 3 ? Theme.warn : Theme.p.on-secondary-container; }
@@ -420,8 +477,13 @@ component SiteCategory inherits Tile {
                     }
                 }
             }
-        } }
-    }
+        }
+    } }
+}
+
+// The main buttons of a page: next to each other, or as wide as the page on narrow windows.
+component Actions inherits Appear {
+    FlexboxLayout { spacing: 8px; @children }
 }
 
 component Setup inherits Page {
@@ -430,230 +492,232 @@ component Setup inherits Page {
     column: 640px;
     property <bool> running: App.phase != Phase.idle && App.phase != Phase.done;
     property <int> step: App.phase == Phase.idle ? 0 : App.phase == Phase.dns ? 1 : App.phase == Phase.sites ? 2 : App.phase == Phase.strategies ? 3 : App.phase == Phase.service ? 4 : 5;
-    Card {
-        Step { index: 1; current: root.step; text: @tr("DNS sunucularını karşılaştır"); }
-        Step { index: 2; current: root.step; text: @tr("Siteleri kontrol et"); }
-        Step { index: 3; current: root.step; text: @tr("Strateji bul"); }
-        if App.phase == Phase.strategies: VerticalLayout {
-            padding-left: 40px;
-            spacing: 8px;
-            Bar { value: App.progress; accessible-role: progress-indicator; accessible-value: round(App.progress * 100) + "%"; }
-            Muted { text: App.trying; font-size: 12px; overflow: elide; wrap: no-wrap; }
-        }
-        Step { index: 4; current: root.step; text: @tr("Arka plan servisini kur"); }
-        HorizontalLayout {
-            alignment: start;
-            padding-top: 4px;
-            spacing: 12px;
-            if App.phase == Phase.done: Button { primary: true; label: @tr("quietbox'ı aç"); clicked => { App.open(0); App.setup = false; } }
-            if !root.running: Button { primary: App.phase == Phase.idle; label: App.phase == Phase.done ? @tr("Tekrar çalıştır") : @tr("Başlat"); clicked => { App.scan(); } }
-            // the installation itself must not be interrupted
-            if root.running && App.phase != Phase.service: Button { outlined: true; label: @tr("Vazgeç"); clicked => { App.cancel-scan(); } }
-            if App.phase == Phase.idle && App.installed: Button { outlined: true; label: @tr("Geri"); clicked => { App.open(App.page); App.setup = false; } }
-        }
+    property <bool> details;
+    // the field for a new site is the first tile while it is shown
+    property <int> offset: root.running ? 0 : 1;
+    TileList {
+        Step { index: 0; current: root.step; text: @tr("DNS sunucularını karşılaştır"); }
+        Step { index: 1; current: root.step; text: @tr("Siteleri kontrol et"); }
+        Step { index: 2; current: root.step; text: @tr("Strateji bul"); measured: true; }
+        Step { index: 3; current: root.step; text: @tr("Arka plan servisini kur"); }
     }
-    if App.phase == Phase.done: Card {
+    // the installation itself must not be interrupted
+    if App.phase != Phase.service: Actions {
+        if App.phase == Phase.done: Button { large: root.compact; min-width: root.action-width; primary: true; label: @tr("quietbox'ı aç"); clicked => { App.open(0); App.setup = false; } }
+        if !root.running: Button { large: root.compact; min-width: root.action-width; primary: App.phase == Phase.idle; label: App.phase == Phase.done ? @tr("Tekrar çalıştır") : @tr("Başlat"); clicked => { App.scan(); } }
+        if root.running: Button { large: root.compact; min-width: root.action-width; label: @tr("Vazgeç"); clicked => { App.cancel-scan(); } }
+        if App.phase == Phase.idle && App.installed: Button { large: root.compact; min-width: root.action-width; label: @tr("Geri"); clicked => { App.open(App.page); App.setup = false; } }
+    }
+    if App.phase == Phase.done: Unfold { Rectangle {
         background: Theme.p.primary-container;
-        Heading { text: @tr("quietbox aktif"); color: Theme.p.on-primary-container; }
-        Muted { text: App.result; color: Theme.p.on-primary-container; }
-        if App.result-strategy != "": TechnicalDetails { flags: App.result-strategy; ink: Theme.p.on-primary-container; soft: Theme.p.on-primary-container; }
-    }
-    VerticalLayout {
-        spacing: 12px;
-        Heading { text: @tr("Test edilecek siteler"); }
-        if !root.running: EntryRow { label: @tr("Eklenecek site"); placeholder: @tr("ornek.com"); surface: Theme.p.surface; entered(t) => { App.add-site(t); } }
-        for c[i] in App.categories: SiteCategory { index: i; category: c; locked: root.running; }
+        border-radius: 28px;
+        VerticalLayout {
+            padding: 20px;
+            spacing: 10px;
+            Title { text: @tr("quietbox aktif"); font-size: 22px; color: Theme.p.on-primary-container; }
+            Muted { text: App.result; color: Theme.p.on-primary-container; }
+            if App.result-strategy != "": HorizontalLayout {
+                alignment: start;
+                Button { outlined: true; ink: Theme.p.on-primary-container; border-color: Theme.p.on-primary-container; label: @tr("Teknik detaylar"); accessible-expandable: true; accessible-expanded: root.details; clicked => { root.details = !root.details; } }
+            }
+            if App.result-strategy != "" && root.details: Flags { text: App.result-strategy; color: Theme.p.on-primary-container; }
+        }
+    } }
+    TileList {
+        title: @tr("Test edilecek siteler");
+        if !root.running: TileBody {
+            count: App.categories.length + 1;
+            EntryRow { label: @tr("Eklenecek site"); placeholder: @tr("ornek.com"); entered(t) => { App.add-site(t); } }
+        }
+        for c[i] in App.categories: SiteCategory { place: i; index: i + root.offset; count: App.categories.length + root.offset; category: c; locked: root.running; }
     }
 }
 
-component DnsProtocols inherits Rectangle {
+component DnsProtocols inherits HorizontalLayout {
     in property <string> provider;
     in property <[DnsOption]> options;
-    width: root.options.length * 88px;
-    height: 40px;
-    border-radius: 20px;
-    background: Theme.p.surface-container-highest;
-    for o[i] in root.options: Press {
-        x: i * 88px;
-        width: 88px;
-        height: 40px;
-        border-radius: 20px;
-        background: o.selected ? Theme.p.primary-container : transparent;
-        ink: o.selected ? Theme.p.on-primary-container : o.poisoned || o.failed ? Theme.error : Theme.p.on-surface;
+    in property <bool> small;
+    spacing: 2px;
+    for o[i] in root.options: Segment {
+        height: root.small ? 32px : 40px;
+        min-width: 0px;
+        first: i == 0;
+        last: i == root.options.length - 1;
+        failed: o.poisoned || o.failed;
+        text: o.protocol;
         label: root.provider + " " + o.protocol;
-        checkable: true;
         checked: o.selected;
         clicked => { App.use-dns(o.spec); }
-        HorizontalLayout {
-            alignment: center;
-            spacing: 4px;
-            if o.selected: VerticalLayout { alignment: center; Check { color: Theme.p.on-primary-container; } }
-            Text { text: o.protocol; color: o.selected ? Theme.p.on-primary-container : o.poisoned || o.failed ? Theme.error : Theme.p.on-surface; font-size: 14px; font-weight: 500; vertical-alignment: center; }
-        }
     }
-    // sets the selected segment apart on the row in use, which has the same fill
-    Rectangle { border-radius: 20px; border-width: 1px; border-color: Theme.p.outline; }
 }
 
 component DnsProvider inherits Tile {
     in property <DnsRow> server;
     in property <[DnsOption]> options;
     in property <bool> compact;
-    property <color> ink: root.server.selected ? Theme.p.on-primary-container : Theme.p.on-surface;
-    property <color> soft: root.server.selected ? Theme.p.on-primary-container : Theme.p.on-surface-variant;
+    property <color> ink: root.server.selected ? Theme.p.on-secondary-container : Theme.p.on-surface;
+    property <color> soft: root.server.selected ? Theme.p.on-secondary-container : Theme.p.on-surface-variant;
     // counts up when a speed test ends
     property <float> ms: root.server.ms;
-    animate ms { duration: 700ms; easing: cubic-bezier(0.2, 0, 0, 1); enabled: Motion.on; }
-    background: root.server.selected ? Theme.p.primary-container : Theme.p.surface-container;
-    animate background { duration: 200ms; enabled: Motion.on; }
+    animate ms { duration: 900ms; easing: cubic-bezier(0.4, 0, 0.2, 1); enabled: Motion.on; }
+    selected: root.server.selected;
+    pressed: press.pressed;
     VerticalLayout {
-        padding: 16px;
-        padding-left: 8px;
-        spacing: 12px;
         HorizontalLayout {
-            spacing: 16px;
-            Press {
+            padding-right: 16px;
+            spacing: 12px;
+            press := Press {
                 horizontal-stretch: 1;
                 min-width: 0px;
-                border-radius: 8px;
+                sink: 0px;
+                layer-width: root.width;
+                layer-height: root.height;
+                top-left: root.top;
+                top-right: root.top;
+                bottom-left: root.bottom;
+                bottom-right: root.bottom;
                 ink: root.ink;
                 label: root.server.name;
                 checkable: true;
                 checked: root.server.selected;
                 clicked => { App.use-dns(root.server.spec); }
-                HorizontalLayout {
-                    padding: 4px;
-                    padding-left: 8px;
+                min-height: max(root.compact ? 64px : 72px, content.min-height);
+                content := HorizontalLayout {
+                    padding: 12px;
+                    padding-left: 16px;
+                    padding-right: 0px;
                     spacing: 16px;
-                    VerticalLayout {
-                        alignment: center;
-                        Rectangle {
-                            width: 20px;
-                            height: 20px;
-                            border-radius: 10px;
-                            border-width: 2px;
-                            border-color: root.soft;
-                            if root.server.selected: Rectangle { width: 10px; height: 10px; border-radius: 5px; background: root.ink; }
-                        }
-                    }
+                    VerticalLayout { alignment: center; RadioMark { selected: root.server.selected; } }
                     VerticalLayout {
                         alignment: center;
                         horizontal-stretch: 1;
                         spacing: 4px;
                         HorizontalLayout {
-                            spacing: 8px;
-                            Heading { text: root.server.name; color: root.ink; overflow: elide; vertical-alignment: center; min-width: 0px; horizontal-stretch: root.server.best || root.server.poisoned ? 0 : 1; }
-                            if root.server.best: Pill { text: @tr("En iyi"); }
+                            spacing: 6px;
+                            Label { text: root.server.name; color: root.ink; overflow: elide; vertical-alignment: center; min-width: 0px; horizontal-stretch: root.server.best || root.server.poisoned ? 0 : 1; }
+                            if root.server.best: Pill { turn: 40deg; text: @tr("En iyi"); ink: Theme.p.on-tertiary-container; fill: Theme.p.tertiary-container; }
                             // no room for both next to the name; the line below says it too
-                            if root.server.poisoned && !(root.compact && root.server.best): Pill { text: @tr("Müdahale"); ink: Theme.error; }
+                            if root.server.poisoned && !(root.compact && root.server.best): Pill { text: @tr("Müdahale"); ink: Theme.on-error-container; fill: Theme.error-container; }
                             if root.server.best || root.server.poisoned: Rectangle { horizontal-stretch: 1; }
                         }
                         if root.server.detail != "": Muted { text: root.server.detail; color: root.soft; font-size: 12px; }
                     }
                 }
             }
-            if !root.compact: VerticalLayout { alignment: center; DnsProtocols { provider: root.server.name; options: root.options; } }
-            VerticalLayout {
+            if !root.compact && root.options.length > 1: VerticalLayout { alignment: center; width: root.options.length * 64px; DnsProtocols { small: true; provider: root.server.name; options: root.options; } }
+            if App.benchmarking || root.server.failed || root.server.ms > 0: VerticalLayout {
                 alignment: center;
                 width: 72px;
-                spacing: 8px;
-                Label { text: root.server.failed ? @tr("Yanıt yok") : root.ms == 0 ? "–" : ceil(root.ms) + " ms"; color: root.server.failed ? Theme.error : root.ink; horizontal-alignment: right; }
+                spacing: 6px;
+                Muted { text: root.server.failed ? @tr("Yanıt yok") : root.ms == 0 ? "–" : ceil(root.ms) + " ms"; color: root.server.failed ? Theme.error : root.ink; horizontal-alignment: right; }
                 Bar { value: root.server.bar; tint: root.server.poisoned ? Theme.error : Theme.p.primary; }
             }
             if root.server.custom: VerticalLayout { alignment: center; CloseButton { ink: root.soft; label: @tr("Kaldır: {}", root.server.name); clicked => { App.remove-dns(root.server.spec); } } }
         }
-        if root.compact: HorizontalLayout { alignment: start; padding-left: 8px; DnsProtocols { provider: root.server.name; options: root.options; } }
+        if root.compact && root.options.length > 1: VerticalLayout {
+            padding-left: 16px;
+            padding-right: 16px;
+            padding-bottom: 12px;
+            DnsProtocols { provider: root.server.name; options: root.options; }
+        }
     }
 }
 
 component Dns inherits Page {
     title: "DNS";
     subtitle: @tr("quietbox açıkken tüm bilgisayar bu sunucuyu kullanır. Şifreli DNS'e (DoH, DoT) yolda müdahale edilemez, düz DNS'e ise sıkça edilir.");
-    HorizontalLayout {
-        alignment: start;
-        Button { primary: true; enabled: !App.benchmarking; label: App.benchmarking ? @tr("Ölçülüyor…") : @tr("Hız testi yap"); clicked => { App.benchmark(); } }
+    Actions {
+        Button { large: root.compact; min-width: root.action-width; primary: true; enabled: !App.benchmarking; busy: App.benchmarking; label: App.benchmarking ? @tr("Ölçülüyor…") : @tr("Hız testi yap"); clicked => { App.benchmark(); } }
     }
-    VerticalLayout {
-        spacing: 12px;
-        for s[i] in App.servers: DnsProvider { server: s; options: App.dns-options[i]; compact: root.compact; }
+    TileList {
+        for s[i] in App.servers: DnsProvider { index: i; count: App.servers.length; server: s; options: App.dns-options[i]; compact: root.compact; }
     }
-    Card {
-        Heading { text: @tr("Özel sunucu"); }
-        EntryRow { label: @tr("Adres"); placeholder: @tr("https://…, tls://… veya IP"); entered(t) => { App.add-dns(t); } }
+    TileList {
+        title: @tr("Özel sunucu");
+        TileBody {
+            EntryRow { label: @tr("Adres"); placeholder: @tr("https://…, tls://… veya IP"); entered(t) => { App.add-dns(t); } }
+        }
     }
 }
 
-component ProfileBadges inherits HorizontalLayout {
-    in property <bool> active;
-    in property <int> count;
-    // next to each other instead of at both ends
-    in property <bool> together;
-    spacing: 8px;
-    if root.active: Pill { text: @tr("Etkin"); }
-    if !root.together: Rectangle { horizontal-stretch: 1; }
-    if root.count == 0: Pill { text: @tr("Tüm siteler"); }
-    if root.count > 0: Muted { height: 24px; text: @tr("{} alan adı", root.count); wrap: no-wrap; vertical-alignment: center; }
-    if root.together: Rectangle { horizontal-stretch: 1; }
-}
-
-component ProfileCard inherits Tile {
+component ProfileTile inherits VerticalLayout {
     // -1 for a new profile
     in property <int> index: -1;
+    in property <int> count: 1;
     in property <ProfileRow> profile;
     in-out property <bool> expanded;
-    property <bool> narrow: self.width < 520px;
-    // Drafts, kept while the card is closed.
+    property <int> place: max(root.index, 0);
+    property <int> tiles: root.expanded ? root.count + 1 : root.count;
+    // Drafts, kept while the tile is closed.
     property <string> name: root.profile.name;
     property <string> strategy: root.profile.strategy;
     property <[string]> domains: App.with-domains([], root.profile.domains);
-    background: root.expanded ? Theme.p.surface-container-high : Theme.p.surface-container;
-    VerticalLayout {
-        header := Press {
-            height: root.narrow ? 88px : 64px;
-            border-radius: 16px;
+    spacing: 2px;
+    header := Tile {
+        index: root.place;
+        count: root.tiles;
+        pressed: press.pressed;
+        press := Press {
+            sink: 0px;
+            top-left: header.top;
+            top-right: header.top;
+            bottom-left: header.bottom;
+            bottom-right: header.bottom;
             label: root.index < 0 ? @tr("Yeni profil") : root.profile.name;
             accessible-expandable: true;
             accessible-expanded: root.expanded;
             clicked => { root.expanded = !root.expanded; }
-            VerticalLayout {
+            HorizontalLayout {
+                padding: 12px;
                 padding-left: 16px;
                 padding-right: 16px;
-                alignment: center;
-                spacing: 8px;
-                HorizontalLayout {
-                    spacing: 12px;
-                    Heading { text: header.label; overflow: elide; vertical-alignment: center; min-width: 0px; horizontal-stretch: root.narrow ? 1 : 0; }
-                    if !root.narrow: ProfileBadges { active: root.profile.active; count: root.domains.length; horizontal-stretch: 1; }
-                    VerticalLayout { alignment: center; Chevron { up: root.expanded; color: Theme.p.on-surface-variant; } }
+                spacing: 16px;
+                VerticalLayout {
+                    alignment: center;
+                    horizontal-stretch: 1;
+                    spacing: 6px;
+                    Label { text: press.label; overflow: elide; min-width: 0px; }
+                    // below the name, so that narrow windows never cut it short
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        if root.profile.active: Pill { turn: 40deg; text: @tr("Etkin"); ink: Theme.p.on-primary; fill: Theme.p.primary; }
+                        if root.domains.length == 0: Pill { text: @tr("Tüm siteler"); }
+                        if root.domains.length > 0: Muted { height: 24px; text: @tr("{} alan adı", root.domains.length); wrap: no-wrap; vertical-alignment: center; }
+                    }
                 }
-                if root.narrow: ProfileBadges { together: true; active: root.profile.active; count: root.domains.length; }
+                VerticalLayout { alignment: center; Chevron { up: root.expanded; } }
             }
         }
-        if root.expanded: Unfold { VerticalLayout {
-            padding: 16px;
-            spacing: 20px;
-            Field { label: @tr("Profil adı"); text <=> root.name; surface: root.background; }
-            Field { label: @tr("Strateji bayrakları"); placeholder: "--dpi-desync=multisplit"; text <=> root.strategy; multiline: true; surface: root.background; }
-            VerticalLayout {
-                spacing: 12px;
-                Label { text: @tr("Alan adları"); font-weight: 500; }
-                if root.domains.length == 0: Muted { text: @tr("Alan adı eklemezseniz profil tüm sitelerde geçerli olur."); }
-                if root.domains.length > 0: FlexboxLayout {
-                    spacing: 8px;
-                    for d[i] in root.domains: InputChip { text: d; removed => { root.domains.remove(i); } }
-                }
-                entry := EntryRow { label: @tr("Eklenecek alan adı"); placeholder: @tr("ornek.com"); surface: root.background; entered(t) => { root.domains = App.with-domains(root.domains, t); } }
-            }
-            FlexboxLayout {
-                spacing: 8px;
-                // includes a domain typed but not added yet
-                Button { label: @tr("Kaydet"); clicked => { App.save-profile(root.index, root.name, root.strategy, App.with-domains(root.domains, entry.text)); } }
-                if root.index >= 0 && !root.profile.active: Button { label: @tr("Kullan"); clicked => { App.select-profile(root.index); } }
-                if root.index >= 0: Button { danger: true; label: @tr("Sil"); clicked => { App.delete-profile(root.index); } }
-                if root.index < 0: Button { outlined: true; label: @tr("Vazgeç"); clicked => { root.expanded = false; } }
-            }
-        } }
     }
+    if root.expanded: Unfold { TileBody {
+        index: root.place + 1;
+        count: root.tiles;
+        VerticalLayout {
+            padding-top: 8px;
+            spacing: 20px;
+            Field { label: @tr("Profil adı"); text <=> root.name; }
+            Field { label: @tr("Strateji bayrakları"); placeholder: "--dpi-desync=multisplit"; text <=> root.strategy; multiline: true; }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            Muted { text: @tr("Alan adları"); color: Theme.p.on-surface; font-weight: 500; }
+            if root.domains.length == 0: Muted { text: @tr("Alan adı eklemezseniz profil tüm sitelerde geçerli olur."); }
+            if root.domains.length > 0: FlexboxLayout {
+                spacing: 8px;
+                for d[i] in root.domains: InputChip { text: d; removed => { root.domains.remove(i); } }
+            }
+            entry := EntryRow { label: @tr("Eklenecek alan adı"); placeholder: @tr("ornek.com"); entered(t) => { root.domains = App.with-domains(root.domains, t); } }
+        }
+        FlexboxLayout {
+            spacing: 8px;
+            // includes a domain typed but not added yet
+            Button { primary: true; label: @tr("Kaydet"); clicked => { App.save-profile(root.index, root.name, root.strategy, App.with-domains(root.domains, entry.text)); } }
+            if root.index >= 0 && !root.profile.active: Button { label: @tr("Kullan"); clicked => { App.select-profile(root.index); } }
+            if root.index >= 0: Button { outlined: true; danger: true; label: @tr("Sil"); clicked => { App.delete-profile(root.index); } }
+            if root.index < 0: Button { outlined: true; label: @tr("Vazgeç"); clicked => { root.expanded = false; } }
+        }
+    } }
 }
 
 component Profiles inherits Page {
@@ -662,103 +726,120 @@ component Profiles inherits Page {
     property <bool> adding;
     property <int> count: App.profiles.length;
     changed count => { root.adding = false; }
-    if !root.adding: HorizontalLayout {
+    if !root.adding: Appear { HorizontalLayout {
         alignment: start;
-        Button { label: @tr("Yeni profil"); icon: "M12 5 L12 19 M5 12 L19 12"; clicked => { root.adding = true; } }
-    }
-    if root.adding: ProfileCard { expanded <=> root.adding; }
-    VerticalLayout {
-        spacing: 12px;
-        for p[i] in App.profiles: ProfileCard { index: i; profile: p; }
+        Button { label: @tr("Yeni profil"); icon: Symbol.add; clicked => { root.adding = true; } }
+    } }
+    if root.adding: ProfileTile { expanded <=> root.adding; }
+    TileList {
+        for p[i] in App.profiles: ProfileTile { index: i; count: App.profiles.length; profile: p; }
     }
 }
 
-component SettingRow inherits HorizontalLayout {
-    in property <string> name;
-    in property <string> detail;
-    spacing: 16px;
-    VerticalLayout {
-        alignment: center;
-        horizontal-stretch: 1;
-        spacing: 4px;
-        Label { text: root.name; }
-        Muted { text: root.detail; font-size: 12px; }
+// A colour to pick: a circle that turns into the wavy shape when it is picked.
+component Swatch inherits Press {
+    in property <color> tint;
+    property <float> picked: root.checked ? 1 : 0;
+    animate picked { duration: 420ms; easing: ease-out-back; enabled: Motion.on; }
+    width: 48px;
+    height: 48px;
+    corner: 24px;
+    checkable: true;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        commands: Shape.cookie(9, 0.12 * clamp(root.picked, 0, 1.3), 0, 0, 1);
+        fill: root.tint;
+        transform-rotation: 120deg * root.picked;
     }
-    VerticalLayout { alignment: center; @children }
+    // the presets are light in both themes
+    if root.checked: Icon { text: Symbol.check; color: Theme.dark-p.on-primary; }
+}
+
+component ThemeChoice inherits HorizontalLayout {
+    spacing: 2px;
+    for t[i] in [{ id: "system", name: @tr("Sistem") }, { id: "dark", name: @tr("Koyu") }, { id: "light", name: @tr("Açık") }]: Segment {
+        first: i == 0;
+        last: i == 2;
+        min-width: 96px;
+        text: t.name;
+        label: t.name;
+        checked: Theme.mode == t.id;
+        clicked => { App.set-theme(t.id); }
+    }
 }
 
 component Settings inherits Page {
     title: @tr("Ayarlar");
     subtitle: @tr("Değişiklikler hemen kaydedilir.");
-    Card {
-        Heading { text: @tr("Görünüm"); }
-        Label { text: @tr("Tema"); }
-        FlexboxLayout {
-            spacing: 8px;
-            for t in [{ id: "system", name: @tr("Sistem") }, { id: "dark", name: @tr("Koyu") }, { id: "light", name: @tr("Açık") }]: Button {
-                label: t.name;
-                primary: Theme.mode == t.id;
-                outlined: Theme.mode != t.id;
-                checkable: true;
-                checked: self.primary;
-                clicked => { App.set-theme(t.id); }
+    TileList {
+        title: @tr("Görünüm");
+        TileBody {
+            count: 3;
+            if root.compact: Label { text: @tr("Tema"); }
+            HorizontalLayout {
+                if !root.compact: Label { text: @tr("Tema"); vertical-alignment: center; horizontal-stretch: 1; }
+                ThemeChoice { horizontal-stretch: root.compact ? 1 : 0; }
             }
         }
-        Divider { }
-        Label { text: @tr("Vurgu rengi"); }
-        FlexboxLayout {
-            spacing: 12px;
-            for c in App.accents: Press {
-                width: 40px;
-                height: 40px;
-                border-radius: 20px;
-                border-width: self.checked ? 2px : 0px;
-                border-color: Theme.p.on-surface;
-                label: @tr("Vurgu rengi");
-                checkable: true;
-                checked: c == Theme.p.seed;
-                clicked => { App.set-accent(c); }
-                Rectangle {
-                    width: 32px;
-                    height: 32px;
-                    border-radius: 16px;
-                    background: c;
-                    if c == Theme.p.seed: Check { color: Theme.dark-p.on-primary; }
+        TileBody {
+            index: 1;
+            count: 3;
+            Label { text: @tr("Vurgu rengi"); }
+            FlexboxLayout {
+                spacing: 12px;
+                for c in App.accents: Swatch { tint: c; label: @tr("Vurgu rengi"); checked: c == Theme.p.seed; clicked => { App.set-accent(c); } }
+            }
+            EntryRow { label: @tr("Özel renk"); placeholder: App.accent-hex; action: @tr("Uygula"); entered(t) => { App.set-accent-hex(t); } }
+        }
+        RowTile {
+            index: 2;
+            count: 3;
+            title: @tr("Animasyonlar");
+            supporting: @tr("Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve bilgisayarı daha az yorar.");
+            trailing: Trailing.switch;
+            on: Motion.on;
+            clicked => { App.set-motion(!Motion.on); }
+        }
+    }
+    TileList {
+        title: @tr("Arka plan servisi");
+        RowTile {
+            count: 2;
+            title: @tr("Kurulum");
+            supporting: @tr("Bağlantıyı yeniden test eder, DNS sunucusunu ve stratejiyi seçer.");
+            clicked => { Motion.fresh = true; App.open-setup(); }
+        }
+        Tile {
+            index: 1;
+            count: 2;
+            HorizontalLayout {
+                padding: 16px;
+                spacing: 16px;
+                TileText {
+                    title: @tr("Servisi kaldır");
+                    supporting: @tr("Servis bilgisayarla birlikte başlar ve tüm uygulamalarda çalışır. Kaldırırsanız normal DNS'inize dönülür.");
+                    horizontal-stretch: 1;
                 }
+                VerticalLayout { alignment: center; Button { outlined: true; danger: true; label: @tr("Kaldır"); clicked => { App.uninstall(); } } }
             }
         }
-        Divider { }
-        EntryRow { label: @tr("Özel renk"); placeholder: App.accent-hex; action: @tr("Uygula"); entered(t) => { App.set-accent-hex(t); } }
-        Divider { }
-        SettingRow {
-            name: @tr("Animasyonlar");
-            detail: @tr("Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve bilgisayarı daha az yorar.");
-            Switch { label: @tr("Animasyonlar"); checked: Motion.on; clicked => { App.set-motion(!Motion.on); } }
-        }
     }
-    Card {
-        Heading { text: @tr("Arka plan servisi"); }
-        SettingRow {
-            name: @tr("Kurulum");
-            detail: @tr("Bağlantıyı yeniden test eder, DNS sunucusunu ve stratejiyi seçer.");
-            Button { label: @tr("Başlat"); clicked => { Motion.fresh = true; App.open-setup(); } }
+    TileList {
+        title: @tr("Ağ");
+        RowTile { count: 2; title: @tr("DNS sunucusu"); supporting: App.dns-name; clicked => { App.open(1); } }
+        Tile {
+            index: 1;
+            count: 2;
+            HorizontalLayout {
+                padding: 10px;
+                padding-left: 16px;
+                padding-right: 16px;
+                TileText { title: @tr("Paket altyapısı"); supporting: App.backend; }
+            }
         }
-        Divider { }
-        SettingRow {
-            name: @tr("Servisi kaldır");
-            detail: @tr("Servis bilgisayarla birlikte başlar ve tüm uygulamalarda çalışır. Kaldırırsanız normal DNS'inize dönülür.");
-            Button { danger: true; label: @tr("Kaldır"); clicked => { App.uninstall(); } }
-        }
-    }
-    Card {
-        Heading { text: @tr("Ağ"); }
-        SettingRow {
-            name: @tr("DNS sunucusu");
-            detail: App.dns-name;
-            Button { label: @tr("Değiştir"); clicked => { App.open(1); } }
-        }
-        Divider { }
-        SettingRow { name: @tr("Paket altyapısı"); detail: App.backend; }
     }
 }
 
@@ -768,42 +849,52 @@ component NavItem inherits Press {
     // icon above the label, for the bottom bar
     in property <bool> stacked;
     property <bool> active: App.page == root.index;
+    // the indicator opens from the middle
+    property <float> open: root.active ? 1 : 0;
+    animate open { duration: 300ms; easing: cubic-bezier(0.34, 1.3, 0.64, 1); enabled: Motion.on; }
+    // seconds since its page was opened; the icon swings out and back like a spring that was pushed
+    property <float> since: root.active ? 1 : 0;
+    animate since { duration: root.active ? 1s : 0ms; enabled: Motion.on; }
+    property <float> swing: root.since < 1 ? 0.93 * exp(-5.6 * root.since) * sin(15.1rad * root.since) : 0;
     checkable: true;
     checked: root.active;
-    ink: root.active ? Theme.p.on-primary-container : Theme.p.on-surface-variant;
+    ink: root.active ? Theme.p.on-secondary-container : Theme.p.on-surface-variant;
     height: root.stacked ? 60px : 56px;
-    border-radius: root.stacked ? 16px : 28px;
+    corner: root.stacked ? 16px : 28px;
     // around the icon only in the bottom bar
     layer-y: root.stacked ? 4px : 0px;
     layer-width: root.stacked ? 64px : self.width;
     layer-height: root.stacked ? 32px : self.height;
-    background: root.active && !root.stacked ? Theme.p.primary-container : transparent;
-    animate background { duration: 150ms; enabled: Motion.on; }
-    // the icon hops halfway, so it rests the same in both states
-    property <float> chosen: root.active ? 1 : 0;
-    animate chosen { duration: 340ms; easing: ease-out; enabled: Motion.on; }
-    property <float> hop: root.active ? 1 + 0.25 * sin(180deg * root.chosen) : 1;
     // the label of the bottom bar stays still
     sink: root.stacked ? 0px : 3px;
     clicked => { App.open(root.index); }
-    if root.stacked: Rectangle {
-        Rectangle {
-            y: root.layer-y;
-            width: root.layer-width;
-            height: root.layer-height;
-            border-radius: root.border-radius;
-            background: root.active ? Theme.p.primary-container : transparent;
-            animate background { duration: 150ms; enabled: Motion.on; }
-            Icon { color: root.ink; commands: root.icon; transform-scale: root.hop; }
-        }
-        Text { y: 40px; text: root.label; font-size: 12px; font-weight: 500; color: root.active ? Theme.p.on-surface : Theme.p.on-surface-variant; }
+    Rectangle {
+        x: root.stacked ? (root.width - 64px) / 2 + (64px - self.width) / 2 : (root.width - self.width) / 2;
+        y: root.layer-y;
+        width: root.layer-width * (0.4 + 0.6 * root.open);
+        height: root.layer-height;
+        border-radius: self.height / 2;
+        background: Theme.p.secondary-container;
+        opacity: clamp(root.open, 0, 1);
     }
-    if !root.stacked: HorizontalLayout {
-        padding-left: 16px;
-        padding-right: 24px;
-        spacing: 12px;
-        VerticalLayout { alignment: center; Icon { color: root.ink; commands: root.icon; transform-scale: root.hop; } }
-        Text { text: root.label; font-size: 14px; font-weight: 500; color: root.ink; vertical-alignment: center; horizontal-stretch: 1; }
+    Icon {
+        x: root.stacked ? (root.width - self.width) / 2 : 16px;
+        y: root.layer-y + (root.layer-height - self.height) / 2 - (root.index == 0 ? 9px * root.swing : 0px);
+        text: root.icon;
+        filled: root.active;
+        color: root.ink;
+        transform-rotation: root.index == 0 ? 0deg : root.index == 3 ? 120deg * root.swing : 32deg * root.swing;
+    }
+    Text {
+        x: root.stacked ? 0px : 52px;
+        y: root.stacked ? 40px : (root.height - self.height) / 2;
+        width: root.stacked ? root.width : root.width - 68px;
+        horizontal-alignment: root.stacked ? center : left;
+        overflow: elide;
+        text: root.label;
+        font-size: root.stacked ? 12px : 14px;
+        font-weight: 500;
+        color: root.active ? (root.stacked ? Theme.p.on-surface : root.ink) : Theme.p.on-surface-variant;
     }
 }
 
@@ -815,15 +906,16 @@ export component MainWindow inherits Window {
     min-width: 340px;
     min-height: 480px;
     background: Theme.p.surface;
+    default-font-family: "Roboto";
     default-font-size: 14px;
     property <bool> narrow: self.width < 720px;
     property <length> rail: 256px;
     property <length> bar: 72px;
     property <[{label: string, icon: string}]> pages: [
-        { label: @tr("Ana Sayfa"), icon: "M4 11 L12 4 L20 11 M6 10 L6 20 L18 20 L18 10" },
-        { label: "DNS", icon: "M4 5 L20 5 L20 10 L4 10 Z M4 14 L20 14 L20 19 L4 19 Z M7.5 7.5 L8 7.5 M7.5 16.5 L8 16.5" },
-        { label: @tr("Stratejiler"), icon: "M4 6 L20 6 M4 12 L20 12 M4 18 L13 18" },
-        { label: @tr("Ayarlar"), icon: "M4 8 L11 8 M17 8 L20 8 M14 5 L14 11 M4 16 L7 16 M13 16 L20 16 M10 13 L10 19" },
+        { label: @tr("Ana Sayfa"), icon: Symbol.home },
+        { label: "DNS", icon: Symbol.dns },
+        { label: @tr("Stratejiler"), icon: Symbol.tune },
+        { label: @tr("Ayarlar"), icon: Symbol.settings },
     ];
 
     // Windows may have animations off. Then a change is there at once instead of starting from the old value.
@@ -854,13 +946,13 @@ export component MainWindow inherits Window {
             height: max(48px, note.preferred-height + 32px);
             y: parent.height - self.height - 16px + self.below;
             border-radius: 8px;
-            background: Theme.p.surface-container-highest;
+            background: Theme.p.on-surface;
             HorizontalLayout {
                 padding-left: 16px;
                 padding-right: 8px;
                 spacing: 12px;
-                note := Text { text: App.notice; color: Theme.p.on-surface; font-size: 14px; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; accessible-label: self.text; }
-                VerticalLayout { alignment: center; CloseButton { label: @tr("notice" => "Kapat"); clicked => { App.dismiss(); } } }
+                note := Text { text: App.notice; color: Theme.p.surface; font-size: 14px; wrap: word-wrap; vertical-alignment: center; horizontal-stretch: 1; accessible-role: text; accessible-label: self.text; }
+                VerticalLayout { alignment: center; CloseButton { ink: Theme.p.surface; label: @tr("notice" => "Kapat"); clicked => { App.dismiss(); } } }
             }
         }
     }
@@ -869,7 +961,7 @@ export component MainWindow inherits Window {
         x: 0;
         width: root.rail;
         height: 100%;
-        background: Theme.p.surface-container-low;
+        background: Theme.p.surface-container;
         VerticalLayout {
             padding: 12px;
             padding-top: 24px;
@@ -883,10 +975,21 @@ export component MainWindow inherits Window {
         y: parent.height - self.height;
         height: root.bar;
         width: 100%;
-        background: Theme.p.surface-container-low;
+        background: Theme.p.surface-container;
         HorizontalLayout {
             padding: 6px;
             for p[i] in root.pages: NavItem { index: i; label: p.label; icon: p.icon; stacked: true; horizontal-stretch: 1; }
         }
+    }
+
+    Image {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        source: Motion.old-theme;
+        image-fit: fill;
+        visible: self.source.width > 0;
+        accessible-role: none;
     }
 }

@@ -9,6 +9,8 @@ export struct Palette {
     on-primary-container: color,
     secondary-container: color,
     on-secondary-container: color,
+    tertiary-container: color,
+    on-tertiary-container: color,
     surface: color,
     surface-container-low: color,
     surface-container: color,
@@ -25,6 +27,7 @@ export global Theme {
         seed: #9BD48A, primary: #9BD48A, on-primary: #16380C,
         primary-container: #314C28, on-primary-container: #BAF0A9,
         secondary-container: #3A4B34, on-secondary-container: #D5E8CE,
+        tertiary-container: #2D4A61, on-tertiary-container: #CCE5FF,
         surface: #11150E, surface-container-low: #181D16, surface-container: #1C211A,
         surface-container-high: #272B25, surface-container-highest: #323630,
         on-surface: #E0E3DD, on-surface-variant: #C2C9BE, outline: #8D9389, outline-variant: #42493F,
@@ -34,10 +37,10 @@ export global Theme {
     out property <bool> light: root.mode == "light" || (root.mode == "system" && System.color-scheme == ColorScheme.light);
     out property <Palette> p: root.light ? root.light-p : root.dark-p;
     // Material keeps these the same for every seed.
-    out property <color> error: root.light ? #BA1A1A : #F2B8B5;
-    out property <color> error-container: root.light ? #FFDAD6 : #8C1D18;
-    out property <color> on-error-container: root.light ? #410002 : #F9DEDC;
-    out property <color> warn: root.light ? #8C5A00 : #E8C37B;
+    out property <color> error: root.light ? #BA1A1A : #FFB4AB;
+    out property <color> error-container: root.light ? #FFDAD6 : #93000A;
+    out property <color> on-error-container: root.light ? #410002 : #FFDAD6;
+    out property <color> warn: root.light ? #8C5A00 : #F3C669;
 }
 
 // Little may move while nothing happens: Slint draws the whole window again for every frame.
@@ -52,5 +55,29 @@ export global Motion {
     in-out property <bool> fresh: true;
     // the side the page comes from: 1 right, -1 left
     in-out property <int> side: 1;
+    // while the theme changes, a picture of the window with the old one; see reveal.rs
+    in property <image> old-theme;
     out property <bool> arriving: root.on && root.fresh;
+}
+
+// Filled in by shape.rs.
+export global Shape {
+    // lobes and depth of two waves on one circle, and how much of it to draw
+    pure callback cookie(float, float, float, float, float) -> string;
+    // width, phase, height
+    pure callback wave(float, float, float) -> string;
+}
+
+// Material Symbols Rounded. The fonts, made by scripts/build-fonts.py of the iOS app, hold only what the apps use.
+export global Symbol {
+    out property <string> add: "\u{e145}";
+    out property <string> back: "\u{e5c4}";
+    out property <string> check: "\u{e668}";
+    out property <string> chevron-right: "\u{e5cc}";
+    out property <string> close: "\u{e5cd}";
+    out property <string> dns: "\u{e875}";
+    out property <string> home: "\u{e9b2}";
+    out property <string> settings: "\u{e8b8}";
+    out property <string> setup: "\u{e663}";
+    out property <string> tune: "\u{e429}";
 }

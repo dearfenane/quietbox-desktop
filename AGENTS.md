@@ -18,7 +18,7 @@
 - Bottom bar: the active pill and hover/press layer wrap **only** the icon, never the label.
 - Left navigation: keep a vertical gap between items so that a hovered one never touches the active one.
 - Narrow windows must not shorten `Otomatik` needlessly: badges go on a second row.
-- Every `animate` has `enabled: Motion.on`, and nothing but the slow outline of the power button moves while nothing happens: Slint draws the whole window again for each frame.
+- Every `animate` has `enabled: Motion.on`, and nothing but the slow outline of the power button, with its quiet wave, moves while nothing happens: Slint draws the whole window again for each frame.
 - No raw CLI flags in the Setup progress text or anywhere outside "Teknik detaylar" and the profile editor.
 - Check every UI change in headless renders at both `1000×680` and `400×700`, also in Russian, which is the longest, including scrolled to the bottom.
 

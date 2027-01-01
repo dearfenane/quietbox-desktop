@@ -1,6 +1,6 @@
 //! Owns the configuration, which the background service follows. The UI sends commands and gets
 //! properties back.
-use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Motion, Phase, ProfileRow, SiteRow, Theme, palette, i18n::{self, SCAN_PROFILE, tr}};
+use crate::{App, CategoryRow, DnsOption, DnsRow, Link, MainWindow, Motion, Phase, ProfileRow, SiteRow, Theme, palette, reveal, i18n::{self, SCAN_PROFILE, tr}};
 use blockcheck::{Event, Report, Route, Runner, Status, Summary};
 use core_engine::{config::{CUSTOM, Config, Profile, clean_domain}, sites, strategy::{Kind, Split, Strategy, UdpMode}};
 use dns_resolver::{BenchResult, Protocol, Server};
@@ -120,7 +120,7 @@ impl Controller {
         let c = &self.config;
         let accent = palette::parse(&c.accent);
         let theme = c.theme.clone();
-        let _ = self.ui.upgrade_in_event_loop(move |ui| set_theme(&ui, accent, &theme));
+        let _ = self.ui.upgrade_in_event_loop(move |ui| reveal::set_theme(&ui, accent, &theme));
         let profiles: Vec<ProfileRow> = c.profiles.iter().map(|p| ProfileRow {
             name: i18n::shown_profile(&p.name).into(),
             strategy: p.strategy.to_string().into(),
@@ -640,7 +640,7 @@ impl Controller {
     }
 }
 
-pub fn set_theme(ui: &MainWindow, accent: slint::Color, mode: &str) {
+pub fn apply_theme(ui: &MainWindow, accent: slint::Color, mode: &str) {
     let t = ui.global::<Theme>();
     t.set_dark_p(palette::palette(accent, false));
     t.set_light_p(palette::palette(accent, true));

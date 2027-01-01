@@ -265,3 +265,6 @@ msgstr "Animations"
 
 msgid "Uygulamadaki bütün hareketler. Kapalıyken daha sakindir ve bilgisayarı daha az yorar."
 msgstr "Movement in the whole app. Off is calmer and easier on the computer."
+
+msgid "Bağlantınızda işe yarayan stratejiyi bulur"
+msgstr "Finds the strategy that works on your connection"

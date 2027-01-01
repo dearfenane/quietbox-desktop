@@ -79,6 +79,8 @@ pub fn palette(seed: Color, light: bool) -> Palette {
         on_primary_container: pick(0x9CF1E4, 0x00201C),
         secondary_container: pick(0x334B47, 0xCCE8E3),
         on_secondary_container: pick(0xCCE8E3, 0x05201C),
+        tertiary_container: pick(0x2D4A61, 0xCCE5FF),
+        on_tertiary_container: pick(0xCCE5FF, 0x001E31),
         surface: pick(0x0E1513, 0xF5FBF8),
         surface_container_low: pick(0x161D1C, 0xEFF5F2),
         surface_container: pick(0x1A2120, 0xE9EFED),
@@ -103,6 +105,7 @@ mod tests {
                 (p.on_primary, p.primary),
                 (p.on_primary_container, p.primary_container),
                 (p.on_secondary_container, p.secondary_container),
+                (p.on_tertiary_container, p.tertiary_container),
                 (p.on_surface_variant, p.surface_container_highest),
                 (p.primary, p.surface_container),
             ] {
